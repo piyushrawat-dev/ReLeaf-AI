@@ -1,0 +1,92 @@
+/**
+ * Input Validation Schema — shared between client and API
+ * Maps to PRD FR-01 validation rules
+ * 
+ * Per architecture.md §4: single Zod schema shared by client-side 
+ * form validation and server-side API validation to eliminate drift.
+ */
+
+import { z } from "zod";
+
+/** Valid tree type categories */
+export const TREE_TYPES = [
+  "tropical_hardwood",
+  "tropical_softwood",
+  "temperate_hardwood",
+  "temperate_softwood",
+  "mangrove",
+  "unknown_mixed",
+] as const;
+
+/** Human-readable labels for tree types */
+export const TREE_TYPE_LABELS: Record<typeof TREE_TYPES[number], string> = {
+  tropical_hardwood: "Tropical Hardwood",
+  tropical_softwood: "Tropical Softwood",
+  temperate_hardwood: "Temperate Hardwood",
+  temperate_softwood: "Temperate Softwood",
+  mangrove: "Mangrove",
+  unknown_mixed: "Unknown / Mixed",
+};
+
+/** Valid area types from design.md Screen 1 */
+export const AREA_TYPES = ["urban", "rural", "mixed"] as const;
+
+export const AREA_TYPE_LABELS: Record<typeof AREA_TYPES[number], string> = {
+  urban: "Urban",
+  rural: "Rural",
+  mixed: "Mixed",
+};
+
+/**
+ * Zod schema for tree removal input — FR-01 validation rules
+ * 
+ * - Tree count must be a positive number
+ * - Age must be non-negative
+ * - Diameter must be positive
+ * - Required location fields must not be empty
+ * - Numeric inputs have reasonable bounds
+ */
+export const treeInputSchema = z.object({
+  state: z
+    .string()
+    .min(1, "Please select a state."),
+
+  district: z
+    .string()
+    .min(1, "Please enter a district or location."),
+
+  areaType: z
+    .enum(AREA_TYPES, {
+      message: "Please select an area type.",
+    }),
+
+  treeCount: z
+    .number({
+      message: "Please enter a valid number of trees.",
+    })
+    .int("Please enter a whole number of trees.")
+    .positive("Please enter a positive number of trees.")
+    .max(100000, "This is a very large number of trees. Please verify your entry."),
+
+  averageAge: z
+    .number({
+      message: "Please enter a valid tree age.",
+    })
+    .nonnegative("Age must be zero or greater.")
+    .max(500, "This is an unusually high age. Please verify your entry."),
+
+  averageDiameter: z
+    .number({
+      message: "Please enter a valid trunk diameter.",
+    })
+    .positive("Diameter must be a positive number.")
+    .max(500, "This is an unusually large diameter. Please verify your entry."),
+
+  treeType: z
+    .enum(TREE_TYPES, {
+      message: "Please select a tree type.",
+    }),
+});
+
+/** Inferred type from the schema */
+export type TreeInputSchema = z.infer<typeof treeInputSchema>;

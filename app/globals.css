@@ -1,26 +1,93 @@
 @import "tailwindcss";
 
+/* ─── Design Tokens from design.md §2.2 ─── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Primary — Forest Green */
+  --color-primary: #1B4332;
+  /* Secondary — Natural Light Green (Sage/Mint) */
+  --color-secondary: #74C69D;
+  /* Base — Deep Charcoal */
+  --color-charcoal: #22262B;
+  /* Background — Warm Off-White */
+  --color-bg: #FAF7F2;
+  /* Earth Accent — Warm Tan/Clay */
+  --color-earth: #B08968;
+  /* Alert — Amber (Assumptions/Limitations) */
+  --color-amber: #D9A441;
+  /* Danger — Muted Rust (Validation errors only) */
+  --color-danger: #B5544B;
+
+  /* Derived */
+  --color-amber-bg: #FDF6E3;
+  --color-primary-light: #2D6A4F;
+  --color-secondary-light: #B7E4C7;
 }
 
+/* ─── Tailwind Theme Integration ─── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Colors */
+  --color-primary: var(--color-primary);
+  --color-primary-light: var(--color-primary-light);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-light: var(--color-secondary-light);
+  --color-charcoal: var(--color-charcoal);
+  --color-bg: var(--color-bg);
+  --color-earth: var(--color-earth);
+  --color-amber: var(--color-amber);
+  --color-amber-bg: var(--color-amber-bg);
+  --color-danger: var(--color-danger);
+
+  /* Fonts — design.md §2.3 */
+  --font-heading: var(--font-fraunces), "Georgia", serif;
+  --font-body: var(--font-inter), "system-ui", sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "Consolas", monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ─── Base Styles ─── */
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-charcoal);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Typography ─── */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+
+/* ─── Data/Numbers — monospace treatment per design.md §2.3 ─── */
+.metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* ─── Focus Styles for Accessibility ─── */
+:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+/* ─── Scrollbar styling ─── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-earth);
+  border-radius: 4px;
 }
