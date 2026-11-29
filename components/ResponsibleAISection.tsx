@@ -54,7 +54,7 @@ const SECTIONS = [
     title: "Uncertainty",
     tile: "bg-amber-bg text-amber-ink",
     content:
-      'All numerical outputs use language such as "Estimated," "Approximate," "Model-based," and "Based on assumptions." The system avoids terms like "Exact," "Guaranteed," "Completely compensated," or "Zero environmental impact." Estimates are based on simplified models and documented coefficients — they should not be mistaken for precise ecological measurements.',
+      'All numerical outputs use language such as "Estimated," "Approximate," "Model-based," and "Based on assumptions." The system avoids terms like "Exact," "Guaranteed," "Completely compensated," or "Zero environmental impact." Estimates are based on simplified models and documented coefficients; they should not be mistaken for precise ecological measurements.',
   },
 ] as const;
 

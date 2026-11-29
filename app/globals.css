@@ -2,19 +2,19 @@
 
 /* ─── Design Tokens from design.md §2.2 ─── */
 :root {
-  /* Primary — Forest Green */
+  /* Primary: Forest Green */
   --color-primary: #1B4332;
-  /* Secondary — Natural Light Green (Sage/Mint) */
+  /* Secondary: Natural Light Green (Sage/Mint) */
   --color-secondary: #74C69D;
-  /* Base — Deep Charcoal */
+  /* Base: Deep Charcoal */
   --color-charcoal: #22262B;
-  /* Background — Warm Off-White */
+  /* Background: Warm Off-White */
   --color-bg: #FAF7F2;
-  /* Earth Accent — Warm Tan/Clay */
+  /* Earth Accent: Warm Tan/Clay */
   --color-earth: #B08968;
-  /* Alert — Amber (Assumptions/Limitations) */
+  /* Alert: Amber (Assumptions/Limitations) */
   --color-amber: #D9A441;
-  /* Danger — Muted Rust (Validation errors only) */
+  /* Danger: Muted Rust (Validation errors only) */
   --color-danger: #B5544B;
 
   /* Derived */
@@ -72,16 +72,35 @@
   --animate-float-slow: float-slow 9s ease-in-out infinite;
   --animate-gradient-drift: gradient-drift 18s ease-in-out infinite;
   --animate-pulse-ring: pulse-ring 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  /* Showcase animations (keyframes defined below) */
+  --animate-aurora: aurora 22s ease-in-out infinite alternate;
+  --animate-aurora-slow: aurora 34s ease-in-out infinite alternate-reverse;
+  --animate-shimmer: shimmer 2.6s linear infinite;
+  --animate-marquee: marquee 36s linear infinite;
+  --animate-spin-glow: spin-angle 6s linear infinite;
+  --animate-wave-drift: wave-drift 18s linear infinite;
+  --animate-seedling-grow: seedling-grow 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  --animate-orbit: orbit 3.2s linear infinite;
 
-  /* Fonts — design.md §2.3 */
+  /* Fonts: design.md §2.3 */
   --font-heading: var(--font-fraunces), "Georgia", serif;
   --font-body: var(--font-inter), "system-ui", sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "Consolas", monospace;
 }
 
 /* ─── Base Styles ─── */
-html {
-  scroll-behavior: smooth;
+/* Native smooth scrolling only when Lenis is not running (Lenis adds the
+   .lenis class to <html> and handles in-page anchors itself). */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Keep in-page anchor targets clear of the floating header */
+:target,
+section[id] {
+  scroll-margin-top: 6rem;
 }
 
 body {
@@ -94,14 +113,18 @@ body {
 }
 
 /* ─── Typography ─── */
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--color-primary);
+/* In the base layer so utility classes (text-white, font-body, ...) on a
+   heading win; unlayered rules would override every Tailwind utility. */
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--color-primary);
+  }
 }
 
-/* ─── Data/Numbers — monospace treatment per design.md §2.3 ─── */
+/* ─── Data/Numbers: monospace treatment per design.md §2.3 ─── */
 .metric-value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -183,10 +206,290 @@ h1, h2, h3, h4, h5, h6 {
   background-size: 22px 22px;
 }
 
+/* ─── Showcase design system (Living Forest Observatory) ─── */
+
+/* Animatable angle for the conic glow border */
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes aurora {
+  0% { transform: translate3d(-6%, -4%, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(7%, -2%, 0) rotate(-6deg) scale(0.96); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes spin-angle {
+  to { --angle: 360deg; }
+}
+
+@keyframes wave-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes seedling-grow {
+  0% { transform: scaleY(0.2); opacity: 0.4; }
+  45%, 80% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes logo-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes logo-leaf-pop {
+  from { transform: scale(0) rotate(-20deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Aurora / mesh gradient: dark forest-night canvas with drifting glows.
+   Put .aurora-blob children inside for extra motion, or use as is. */
+.bg-aurora {
+  background-color: var(--color-forest-night);
+  background-image:
+    radial-gradient(60% 50% at 15% 10%, rgba(116, 198, 157, 0.28), transparent 70%),
+    radial-gradient(50% 45% at 85% 20%, rgba(45, 106, 79, 0.55), transparent 70%),
+    radial-gradient(55% 60% at 60% 100%, rgba(217, 164, 65, 0.14), transparent 70%),
+    linear-gradient(160deg, var(--color-forest-night) 0%, var(--color-forest-deep) 55%, var(--color-primary) 100%);
+}
+
+/* Light aurora for paper screens: soft mint and amber mesh on off-white */
+.bg-aurora-light {
+  background-color: var(--color-bg);
+  background-image:
+    radial-gradient(45% 40% at 10% 0%, rgba(183, 228, 199, 0.55), transparent 70%),
+    radial-gradient(40% 35% at 95% 10%, rgba(253, 246, 227, 0.95), transparent 70%),
+    radial-gradient(50% 45% at 50% 110%, rgba(238, 245, 239, 0.9), transparent 70%);
+}
+
+/* Large blurred glow blob used inside aurora backgrounds */
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Animated conic gradient border. The element gets a 1px glowing rim that
+   rotates; content sits on the element's own background. */
+.border-glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.border-glow::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle),
+    rgba(116, 198, 157, 0) 0deg,
+    rgba(116, 198, 157, 0.9) 80deg,
+    rgba(183, 228, 199, 1) 120deg,
+    rgba(217, 164, 65, 0.7) 170deg,
+    rgba(116, 198, 157, 0) 240deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: var(--animate-spin-glow);
+  pointer-events: none;
+}
+
+/* Glass surfaces */
+.glass-dark {
+  background-color: rgba(8, 26, 19, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.glass-light {
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(176, 137, 104, 0.18);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
+/* Shimmer sweep for AI surfaces and loading placeholders */
+.bg-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Pointer spotlight: set --mx / --my (px or %) on the element. Used by
+   <SpotlightCard>; the overlay fades in on hover. */
+.spotlight-overlay {
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spot-color, rgba(116, 198, 157, 0.18)),
+    transparent 65%
+  );
+}
+
+/* Gradient text variants */
+.text-aurora-gradient {
+  background-image: linear-gradient(100deg, #b7e4c7 0%, #74c69d 40%, #e9c46a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.text-forest-gradient {
+  background-image: linear-gradient(100deg, var(--color-forest-deep) 0%, var(--color-primary-light) 60%, #40916c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Outlined display wordmark (footer) */
+.text-outline-leaf {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(183, 228, 199, 0.35);
+}
+
+/* Hover underline that grows from the left */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition: background-size 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s ease;
+}
+
+.link-underline:hover,
+.link-underline:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Marquee track: render the item list twice inside; pauses on hover */
+.marquee-track {
+  animation: var(--animate-marquee);
+}
+
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Logo draw-in on first paint (CSS only, so it also runs without JS).
+   Paths use pathLength="1". */
+.logo-animated .logo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: logo-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+
+.logo-animated .logo-leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: logo-leaf-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.logo-animated .logo-leaf-left {
+  transform-origin: 100% 100%;
+  animation-delay: 0.65s;
+}
+
+.logo-animated .logo-leaf-right {
+  animation-delay: 0.85s;
+}
+
+/* ─── Page transitions (React <ViewTransition> in app/template.tsx) ─── */
+@keyframes page-fade-out {
+  to { opacity: 0; transform: translateY(-8px); filter: blur(2px); }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; transform: translateY(16px); filter: blur(4px); }
+}
+
+/* Root snapshot (header, footer, body background) swaps instantly so the
+   footer disclaimer is never faded out; only the page content animates. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page) {
+  animation: 160ms cubic-bezier(0.4, 0, 1, 1) both page-fade-out;
+}
+
+::view-transition-new(.page) {
+  animation: 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both page-fade-in;
+}
+
+/* The header stays anchored while page content changes */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
 /* ─── Reduced motion: disable CSS animation / transitions globally ─── */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  /* Decorative loops stop outright instead of snapping to an end frame */
+  .marquee-track,
+  .aurora-blob,
+  .bg-shimmer,
+  .border-glow::before {
+    animation: none !important;
+  }
+
+  .logo-animated .logo-stroke,
+  .logo-animated .logo-leaf {
+    animation: none !important;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 
   *,
