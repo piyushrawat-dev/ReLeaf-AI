@@ -1,50 +1,31 @@
 /**
- * Screen 1 — Landing / Input
- * PRD §17.3 Screen 1, design.md §4 Screen 1
- * 
- * Centered single-column form, generous whitespace, hero tagline at top.
- * Business logic connection happens in Stage 4.
+ * Home page: explains what ReLeaf AI does, fully animated.
+ * PRD §1-§3 (summary, problem, goals), §6 (users), §11-§12 (calculation and
+ * restoration models), §21 (Responsible AI). design.md §2 and §7.
+ *
+ * Server Component composing client sections from components/home/.
+ * The Home header is a fixed transparent overlay, so the page opens with
+ * the dark Hero (padded below the header). Single h1 lives in Hero.
  */
 
-"use client";
-
-import { InputForm } from "@/components/InputForm";
-import type { TreeInput } from "@/lib/types";
+import { Hero } from "@/components/home/Hero";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { CalculationPipeline } from "@/components/home/CalculationPipeline";
+import { RestorationExample } from "@/components/home/RestorationExample";
+import { PrincipleSection } from "@/components/home/PrincipleSection";
+import { AudienceSection } from "@/components/home/AudienceSection";
+import { FinalCTA } from "@/components/home/FinalCTA";
 
 export default function HomePage() {
-  const handleSubmit = (data: TreeInput) => {
-    // Stage 4: will POST to /api/analyze and navigate to /impact
-    console.log("Form submitted (Stage 4 will connect this):", data);
-  };
-
   return (
-    <main className="flex-1 flex flex-col items-center justify-start px-4 py-8 md:py-12">
-      <div className="w-full max-w-xl">
-        {/* Hero */}
-        <div className="text-center mb-10">
-          <h1 className="text-4xl md:text-5xl font-heading text-primary mb-3 leading-tight">
-            ReLeaf AI
-          </h1>
-          <p className="text-lg text-charcoal/60 font-body">
-            Measure the impact. Plan the restoration.
-          </p>
-        </div>
-
-        {/* Form Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-earth/15 p-6 md:p-8">
-          <InputForm onSubmit={handleSubmit} />
-        </div>
-
-        {/* SDG Alignment note */}
-        <div className="mt-6 text-center">
-          <p className="text-xs text-charcoal/40">
-            Aligned with{" "}
-            <span className="font-medium">SDG 15 — Life on Land</span>
-            {" "}and{" "}
-            <span className="font-medium">SDG 13 — Climate Action</span>
-          </p>
-        </div>
-      </div>
+    <main className="flex flex-1 flex-col">
+      <Hero />
+      <HowItWorks />
+      <CalculationPipeline />
+      <RestorationExample />
+      <PrincipleSection />
+      <AudienceSection />
+      <FinalCTA />
     </main>
   );
 }

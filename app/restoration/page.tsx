@@ -1,69 +1,44 @@
 /**
- * Screen 3 — Restoration Plan
+ * Screen 3: Restoration Plan
  * PRD §17.3 Screen 3, design.md §4 Screen 3
- * 
- * Shows restoration target, survival adjustment, planting requirement.
- * Uses placeholder data — real data connection in Stage 4.
+ *
+ * The flow ends on restoration, not damage (design.md §1). Shows the
+ * animated target ÷ survival = planting requirement equation, the
+ * ecological-equivalence callout, a seedling-to-tree horizon timeline and
+ * location considerations. Reads PLACEHOLDER_RESTORATION and
+ * PLACEHOLDER_CONSIDERATIONS from lib/data/placeholder.ts (phase 2 swaps in
+ * real output with the same RestorationReport shape).
  */
 
+import { Sprout } from "lucide-react";
 import { RestorationSummaryCard } from "@/components/RestorationSummaryCard";
-import Link from "next/link";
-import type { RestorationReport } from "@/lib/types";
-
-// Placeholder data for UI development
-const PLACEHOLDER_REPORT: RestorationReport = {
-  restorationTarget: 500,
-  survivalRate: 0.8,
-  initialPlantingRequirement: 625,
-  restorationHorizon:
-    "A multi-year restoration and monitoring period of approximately 5–10 years may be required; actual recovery depends on species, site conditions, survival, growth, and ecosystem characteristics.",
-  derivation: "500 ÷ 0.80 = 625",
-};
-
-const PLACEHOLDER_CONSIDERATIONS = [
-  "Urban context — consider water availability and maintenance access for planted saplings.",
-  "Consider locally appropriate and native species for long-term ecosystem compatibility.",
-  "Monitor planted trees for the first 2–3 years to ensure survival targets are met.",
-];
+import { PageHeader } from "@/components/motion";
+import { ScreenShell } from "@/components/screen/ScreenShell";
+import { ScreenNav } from "@/components/screen/ScreenNav";
+import {
+  PLACEHOLDER_CONSIDERATIONS,
+  PLACEHOLDER_RESTORATION,
+} from "@/lib/data/placeholder";
 
 export default function RestorationPage() {
   return (
-    <main className="flex-1 px-4 py-8 md:py-12">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-heading text-primary mb-2">
-            Restoration Plan
-          </h1>
-          <p className="text-charcoal/60">
-            Preliminary restoration planting scenario
-          </p>
-        </div>
+    <ScreenShell width="wide" accent="earth">
+      <PageHeader
+        eyebrow="Step 3 of 5 · Restoration"
+        icon={<Sprout className="h-3.5 w-3.5" />}
+        title="Restoration Plan"
+        subtitle="Preliminary restoration planting scenario"
+      />
 
-        {/* Restoration Summary */}
-        <RestorationSummaryCard
-          report={PLACEHOLDER_REPORT}
-          locationConsiderations={PLACEHOLDER_CONSIDERATIONS}
-        />
+      <RestorationSummaryCard
+        report={PLACEHOLDER_RESTORATION}
+        locationConsiderations={PLACEHOLDER_CONSIDERATIONS}
+      />
 
-        {/* Navigation CTAs */}
-        <div className="flex justify-between items-center mt-8">
-          <Link
-            href="/impact"
-            className="inline-flex items-center gap-2 text-primary hover:text-primary-light transition-colors text-sm font-medium"
-          >
-            <span aria-hidden="true">←</span>
-            Back to Impact
-          </Link>
-          <Link
-            href="/explanation"
-            className="inline-flex items-center gap-2 bg-primary text-white px-6 py-3 rounded-xl font-semibold hover:bg-primary-light transition-colors shadow-sm hover:shadow-md"
-          >
-            View AI Explanation
-            <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-      </div>
-    </main>
+      <ScreenNav
+        back={{ href: "/impact", label: "Back to Impact" }}
+        next={{ href: "/explanation", label: "View AI Explanation" }}
+      />
+    </ScreenShell>
   );
 }

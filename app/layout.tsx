@@ -50,6 +50,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${inter.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-charcoal font-body">
+        {/* Without JS, motion entrances never run; show their SSR start state as
+            final. Scale-only entrances opt in with data-noscript-reveal. */}
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html:
+              '<style>[style*="opacity:0"],[data-noscript-reveal]{opacity:1!important;transform:none!important}</style>',
+          }}
+        />
         <ScenarioStepper />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />

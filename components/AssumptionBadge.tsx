@@ -1,9 +1,10 @@
 /**
- * AssumptionBadge — Reusable amber pill/callout
- * design.md §5: Always visible, never a dismissible toast.
- * 
- * Used on Screens 2-3 to display assumptions, caveats, and disclaimers.
- * Per design.md: non-dismissible, amber background.
+ * AssumptionBadge: reusable amber pill / callout for assumptions and caveats.
+ * design.md §5, §6: always visible, never a dismissible toast.
+ *
+ * Used on Screens 2-3. Text and icons use the darker amber-ink token so the
+ * copy meets WCAG AA contrast on the amber-bg surface; the brighter amber is
+ * kept for borders and the accent stripe only.
  */
 
 import { AlertTriangle } from "lucide-react";
@@ -22,26 +23,26 @@ export function AssumptionBadge({
   if (variant === "block") {
     return (
       <div
-        className="bg-amber-bg border border-amber/30 rounded-lg px-4 py-3 flex items-start gap-3"
+        className="relative flex items-start gap-3 overflow-hidden rounded-xl border border-amber/40 bg-amber-bg py-3.5 pl-5 pr-4"
         role="note"
         aria-label="Assumption or limitation"
       >
-        <AlertTriangle
-          className="w-4 h-4 text-amber shrink-0 mt-0.5"
-          aria-hidden="true"
-        />
-        <p className="text-sm text-charcoal/80 leading-relaxed">{children}</p>
+        <span className="absolute inset-y-0 left-0 w-1 bg-amber" aria-hidden="true" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber/15" aria-hidden="true">
+          <AlertTriangle className="h-4 w-4 text-amber-ink" />
+        </span>
+        <p className="text-sm leading-relaxed text-charcoal/85">{children}</p>
       </div>
     );
   }
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 bg-amber-bg border border-amber/30 rounded-full px-3 py-1 text-xs font-medium text-amber"
+      className="inline-flex items-center gap-1.5 rounded-full border border-amber/40 bg-amber-bg px-3 py-1 text-xs font-semibold text-amber-ink"
       role="note"
       aria-label="Assumption"
     >
-      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
       {children}
     </span>
   );
