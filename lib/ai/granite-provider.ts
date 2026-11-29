@@ -22,7 +22,12 @@ import type { AIProvider } from "./provider";
 
 type Env = Record<string, string | undefined>;
 
-export const REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * Per-request timeout. Worst case for watsonx is one IAM exchange plus two
+ * chat attempts (the token is cached for the retry): 3 x 15 s = 45 s, which
+ * stays under the route's maxDuration of 60 s.
+ */
+export const REQUEST_TIMEOUT_MS = 15_000;
 export const IAM_TOKEN_URL = "https://iam.cloud.ibm.com/identity/token";
 export const WATSONX_API_VERSION = "2025-02-11";
 export const DEFAULT_WATSONX_MODEL = "ibm/granite-3-3-8b-instruct";
@@ -35,6 +40,20 @@ function required(env: Env, key: string, provider: string): string {
   const value = env[key]?.trim();
   if (!value) throw new Error(`${key} is required when AI_PROVIDER=${provider}.`);
   return value;
+}
+
+/**
+ * IAM tokens are reused until this long before they expire (IBM issues
+ * tokens valid for about an hour, reported in `expires_in` seconds).
+ */
+export const IAM_TOKEN_REFRESH_MARGIN_MS = 5 * 60_000;
+
+/** Module-level IAM token cache, keyed by API key, shared across requests. */
+const iamTokenCache = new Map<string, { token: string; expiresAt: number }>();
+
+/** Test helper: clears the IAM token cache. */
+export function __resetIamTokenCacheForTests() {
+  iamTokenCache.clear();
 }
 
 const trimSlash = (url: string) => url.replace(/\/+$/, "");
@@ -70,8 +89,15 @@ export class WatsonxProvider implements AIProvider {
   readonly name = "watsonx" as const;
   constructor(private readonly env: Env = process.env) {}
 
-  /** Exchanges the IBM Cloud API key for a short-lived IAM bearer token. */
+  /**
+   * Returns a cached IAM bearer token, or exchanges the IBM Cloud API key for
+   * a new one. A token without `expires_in` is used once and not cached.
+   */
   private async iamToken(apiKey: string): Promise<string> {
+    const cached = iamTokenCache.get(apiKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.token;
+    iamTokenCache.delete(apiKey);
+
     const res = await fetch(IAM_TOKEN_URL, {
       method: "POST",
       headers: {
@@ -85,9 +111,15 @@ export class WatsonxProvider implements AIProvider {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`IBM Cloud IAM token request failed with HTTP ${res.status}.`);
-    const data = (await res.json()) as { access_token?: unknown };
+    const data = (await res.json()) as { access_token?: unknown; expires_in?: unknown };
     if (typeof data.access_token !== "string" || !data.access_token) {
       throw new Error("IBM Cloud IAM response did not contain an access token.");
+    }
+    if (typeof data.expires_in === "number" && Number.isFinite(data.expires_in)) {
+      const expiresAt = Date.now() + data.expires_in * 1000 - IAM_TOKEN_REFRESH_MARGIN_MS;
+      if (expiresAt > Date.now()) {
+        iamTokenCache.set(apiKey, { token: data.access_token, expiresAt });
+      }
     }
     return data.access_token;
   }
@@ -99,18 +131,26 @@ export class WatsonxProvider implements AIProvider {
     const modelId = this.env.AI_MODEL_ID?.trim() || DEFAULT_WATSONX_MODEL;
 
     const token = await this.iamToken(apiKey);
-    const data = await postJson(
-      `${endpoint}/ml/v1/text/chat?version=${WATSONX_API_VERSION}`,
-      { Authorization: `Bearer ${token}` },
-      {
-        model_id: modelId,
-        project_id: projectId,
-        messages: messages(systemPrompt, userPayload),
-        max_completion_tokens: MAX_COMPLETION_TOKENS,
-        temperature: TEMPERATURE,
-        response_format: { type: "json_object" },
-      },
-    );
+    let data: unknown;
+    try {
+      data = await postJson(
+        `${endpoint}/ml/v1/text/chat?version=${WATSONX_API_VERSION}`,
+        { Authorization: `Bearer ${token}` },
+        {
+          model_id: modelId,
+          project_id: projectId,
+          messages: messages(systemPrompt, userPayload),
+          max_completion_tokens: MAX_COMPLETION_TOKENS,
+          temperature: TEMPERATURE,
+          response_format: { type: "json_object" },
+        },
+      );
+    } catch (err) {
+      // A failed chat call may mean a revoked or expired token: drop it so
+      // the next request exchanges the key again.
+      iamTokenCache.delete(apiKey);
+      throw err;
+    }
     return contentOf(data);
   }
 }

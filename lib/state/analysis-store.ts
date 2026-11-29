@@ -31,9 +31,16 @@ export interface StoredAnalysis {
   explanation?: AIExplanationResult;
 }
 
-/** Shown when /api/explain cannot be reached at all (network error, 5xx). */
+/** Shown when /api/explain cannot be reached at all (network error, 5xx, timeout). */
 export const EXPLAIN_UNREACHABLE_MESSAGE =
   "The AI explanation could not be reached. Your calculated results are complete and unaffected.";
+
+/**
+ * Client deadline for POST /api/explain. Longer than the server worst case
+ * (about 45 s) and shorter than the route's maxDuration of 60 s. On timeout
+ * the request is treated as unreachable and the fallback panel is shown.
+ */
+export const EXPLAIN_CLIENT_TIMEOUT_MS = 55_000;
 
 type Listener = () => void;
 
@@ -213,7 +220,10 @@ export function requestExplanation(fetchImpl: typeof fetch = fetch): () => void 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ input, impact, restoration }),
-      signal: controller.signal,
+      signal: AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(EXPLAIN_CLIENT_TIMEOUT_MS),
+      ]),
     })
       .then(async (res) => {
         const body: unknown = await res.json().catch(() => null);

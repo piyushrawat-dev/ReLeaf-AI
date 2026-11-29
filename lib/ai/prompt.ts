@@ -60,7 +60,7 @@ All numbers are provided in the user message by a deterministic calculation engi
 
 export const SYSTEM_PROMPT = `${PRD_SYSTEM_PROMPT}\n\n${OUTPUT_INSTRUCTION}`;
 
-/** Appended to the user message on the single retry after malformed output. */
+/** Appended to the system prompt on the single retry after malformed output. */
 export const RETRY_REMINDER =
   "Return valid JSON only, matching the required shape exactly. Do not include any text, markdown or code fences outside the JSON object.";
 

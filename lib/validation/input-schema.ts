@@ -69,14 +69,24 @@ function numberError(missingMessage: string, invalidMessage: string) {
     isMissing(issue.input) ? missingMessage : invalidMessage;
 }
 
+/**
+ * Maximum length of the free-text location fields. These strings reach the
+ * AI prompt, so the cap bounds prompt size and cost.
+ */
+export const MAX_LOCATION_LENGTH = 100;
+
 export const treeInputSchema = z.object({
   state: z
     .string()
-    .min(1, "Please select a state."),
+    .trim()
+    .min(1, "Please select a state.")
+    .max(MAX_LOCATION_LENGTH, `State must be at most ${MAX_LOCATION_LENGTH} characters.`),
 
   district: z
     .string()
-    .min(1, "Please enter a district or location."),
+    .trim()
+    .min(1, "Please enter a district or location.")
+    .max(MAX_LOCATION_LENGTH, `District must be at most ${MAX_LOCATION_LENGTH} characters.`),
 
   areaType: z
     .enum(AREA_TYPES, {

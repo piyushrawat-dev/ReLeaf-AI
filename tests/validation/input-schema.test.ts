@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { treeInputSchema } from "@/lib/validation/input-schema";
+import { MAX_LOCATION_LENGTH, treeInputSchema } from "@/lib/validation/input-schema";
 import { SCENARIO_2 } from "../fixtures";
 
 function messagesFor(input: unknown, field: string) {
@@ -51,5 +51,32 @@ describe("missing tree characteristics (PRD §19 scenario 5)", () => {
 
   it("accepts age 0", () => {
     expect(treeInputSchema.safeParse({ ...SCENARIO_2, averageAge: 0 }).success).toBe(true);
+  });
+});
+
+describe("location text fields", () => {
+  it("rejects whitespace-only state and district", () => {
+    expect(messagesFor({ ...SCENARIO_2, district: "   " }, "district")).toEqual([
+      "Please enter a district or location.",
+    ]);
+    expect(messagesFor({ ...SCENARIO_2, state: " " }, "state")).toEqual(["Please select a state."]);
+  });
+
+  it("trims surrounding whitespace", () => {
+    const r = treeInputSchema.parse({ ...SCENARIO_2, state: " Uttarakhand ", district: "  Dehradun " });
+    expect(r.state).toBe("Uttarakhand");
+    expect(r.district).toBe("Dehradun");
+  });
+
+  it("caps length at MAX_LOCATION_LENGTH characters", () => {
+    expect(MAX_LOCATION_LENGTH).toBe(100);
+    const ok = "a".repeat(MAX_LOCATION_LENGTH);
+    expect(treeInputSchema.safeParse({ ...SCENARIO_2, district: ok }).success).toBe(true);
+    expect(messagesFor({ ...SCENARIO_2, district: ok + "a" }, "district")).toEqual([
+      "District must be at most 100 characters.",
+    ]);
+    expect(messagesFor({ ...SCENARIO_2, state: ok + "a" }, "state")).toEqual([
+      "State must be at most 100 characters.",
+    ]);
   });
 });

@@ -120,6 +120,13 @@ describe("plausibility warnings (PRD §18)", () => {
     expect(plausibilityWarnings({ ...SCENARIO_2, averageDiameter: 60, averageAge: 5 })).toHaveLength(1);
     expect(analyzeScenario({ ...SCENARIO_2, treeCount: 50_000 }).warnings).toHaveLength(1);
   });
+
+  it("flags age 0 with a trunk above sapling size", () => {
+    const growth = "The trunk diameter is unusually large for the stated age. Please verify the age and diameter.";
+    expect(plausibilityWarnings({ ...SCENARIO_2, averageAge: 0, averageDiameter: 35 })).toEqual([growth]);
+    expect(plausibilityWarnings({ ...SCENARIO_2, averageAge: 0, averageDiameter: 5 })).toEqual([]);
+    expect(plausibilityWarnings({ ...SCENARIO_2, averageAge: 0, averageDiameter: 3 })).not.toContain(growth);
+  });
 });
 
 describe("determinism", () => {

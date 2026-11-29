@@ -88,7 +88,7 @@ Provider details:
 - **mock**: deterministic, offline explanation built from the calculated numbers. Use it for demos and tests.
 - **granite**: `POST {AI_ENDPOINT}/chat/completions` (OpenAI-compatible) with `response_format: { type: "json_object" }`, temperature 0.2.
 - **watsonx**: exchanges `AI_API_KEY` at `https://iam.cloud.ibm.com/identity/token`, then calls `POST {AI_ENDPOINT}/ml/v1/text/chat?version=2025-02-11` with `model_id`, `project_id`, `max_completion_tokens` and a JSON response format.
-- Every request has a 20 second timeout. A missing required variable, an HTTP error, a timeout, malformed output or an unknown `AI_PROVIDER` value all produce the static fallback explanation. The calculated results are unaffected.
+- Every provider HTTP request has a 15 second timeout. The watsonx IAM token is cached in server memory until 5 minutes before it expires, so a retry does not repeat the key exchange. The worst case before fallback is about 45 seconds; the route sets `maxDuration = 60` and the browser gives up after 55 seconds. A missing required variable, an HTTP error, a timeout, malformed output or an unknown `AI_PROVIDER` value all produce the static fallback explanation. The calculated results are unaffected.
 
 ## Scripts
 
@@ -142,8 +142,8 @@ The planting number is a planning estimate. It does not mean the saplings are ec
 
 ### Input validation and warnings
 
-- Hard limits (request rejected with HTTP 400): tree count is a whole number from 1 to 100,000; age is 0 to 500 years; diameter is above 0 and at most 500 cm; state, district, area type and tree type are required.
-- Soft warnings (shown on the Impact screen, never blocking): more than 10,000 trees, diameter below 5 cm or above 200 cm, age above 200 years, or diameter growth above 5 cm per year of age.
+- Hard limits (request rejected with HTTP 400): tree count is a whole number from 1 to 100,000; age is 0 to 500 years; diameter is above 0 and at most 500 cm; state, district, area type and tree type are required. State and district are trimmed, must not be blank and are at most 100 characters.
+- Soft warnings (shown on the Impact screen, never blocking): more than 10,000 trees, diameter below 5 cm or above 200 cm, age above 200 years, diameter growth above 5 cm per year of age, or age 0 with a diameter above 5 cm.
 - Location: a state that matches the built-in list of Indian states and union territories gets location-specific planning notes. Any other state still gets a full estimate plus the message "Location-specific recommendations are unavailable for this input."
 
 ## API
@@ -298,6 +298,8 @@ Response `200` (fallback, for example `AI_PROVIDER=watsonx` without credentials)
 
 Response `400`: invalid JSON (`"Invalid JSON body."`), a body without `input` (`"Request body must include an input object."`), or an invalid `input` (same `{ error, issues }` shape as `/api/analyze`).
 
+Response `429`: more than 10 valid requests per minute from one client IP. The body has the fallback shape with `error` set to "Too many AI explanation requests. Please wait a minute and try again. Your calculated results are complete and unaffected.", and a `Retry-After` header gives the seconds until the window resets.
+
 `source` is `mock`, `granite`, `watsonx` or `fallback`.
 
 ## Project structure
@@ -331,6 +333,7 @@ ReLeaf-AI/
 │   ├── ai/                        # provider (interface + getProvider), mock-provider, granite-provider
 │   │                              # (granite + watsonx), prompt, schema, explain, fallback, index
 │   ├── state/analysis-store.ts    # sessionStorage store + useAnalysis()
+│   ├── rate-limit.ts              # in-memory per-IP limiter for /api/explain
 │   ├── validation/input-schema.ts # shared Zod schema
 │   ├── data/                      # indian-states, example-scenario (Home example)
 │   └── types/                     # TreeInput, ImpactReport, RestorationReport, AnalysisResult, AIExplanation
@@ -346,19 +349,19 @@ ReLeaf-AI/
 npm test
 ```
 
-Vitest runs 84 tests in a Node environment, with no network access:
+Vitest runs 93 tests in a Node environment, with no network access:
 
 | File | Covers |
 |---|---|
 | `tests/calculations/biomass.test.ts` | Each biomass equation at D = 35 cm against independently written formulas, plus method metadata for every tree type |
 | `tests/calculations/engine.test.ts` | Carbon, CO₂e and sequestration chain, PRD scenarios 1 < 2 < 3, restoration rounding (625 for 500 trees), location considerations, plausibility warnings, determinism |
-| `tests/validation/input-schema.test.ts` | Invalid tree count and missing age/diameter messages |
+| `tests/validation/input-schema.test.ts` | Invalid tree count and missing age/diameter messages, location trimming and length cap |
 | `tests/api/analyze.test.ts` | `POST /api/analyze` 200, 400 for bad input, 400 for invalid JSON |
-| `tests/api/explain.test.ts` | `POST /api/explain` success, server-side recomputation, fallback, 400 cases |
+| `tests/api/explain.test.ts` | `POST /api/explain` success, server-side recomputation, fallback, 400 cases, 429 rate limit |
 | `tests/ai/prompt-schema.test.ts` | System prompt matches PRD §15 exactly, user payload, PRD §16 schema |
 | `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
-| `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, Granite requests (mocked `fetch`) |
-| `tests/state/analysis-store.test.ts` | sessionStorage store and de-duplicated explanation requests |
+| `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, IAM token caching, Granite requests (mocked `fetch`) |
+| `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout |
 | `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
 | `tests/smoke.test.ts` | Test runner sanity check |
 
@@ -366,7 +369,7 @@ The live Granite and watsonx providers are tested only with a mocked `fetch`. Ru
 
 ## Responsible AI
 
-- **Numbers come from code, not the model.** The AI receives the calculated values and is told not to recalculate them; the server overwrites the restoration figures in its output.
+- **Numbers come from code, not the model.** The AI receives the calculated values and is told not to recalculate them; the server overwrites the restoration figures in its output. Figures quoted inside the AI's free text are not checked (see Limitations).
 - **Uncertainty is visible.** Every metric is labelled Estimated, Approximate or Model-based, the canopy estimate is marked low confidence, and every formula is shown.
 - **Static disclaimers.** The "not an EIA" notice, the canopy disclaimer and the "planting number is not ecological equivalence" callout are fixed UI text, never AI output.
 - **AI is clearly marked.** AI text sits in a tinted panel with an "AI-generated" badge and a note naming the provider.
@@ -381,6 +384,8 @@ The live Granite and watsonx providers are tested only with a mocked `fetch`. Ru
 - Location context is limited to a list of Indian states and union territories and simple area-type notes. There is no GIS, satellite data or species database, and the app never names specific species.
 - Only the latest analysis is kept, in `sessionStorage`. Going back to `/analyze` starts with an empty form, and there is no scenario history or comparison view.
 - The watsonx and Granite providers have been verified with mocked responses only.
+- Only the structured `restoration_summary` numbers in the AI output are overwritten with engine values. Numbers a live model writes inside the headline, explanation, key impacts, recommendations or assumptions are not checked, so a model could round or misquote a figure there. The calculated values on the Impact and Restoration screens are always the reference.
+- `/api/explain` has no authentication. Its rate limit (10 valid requests per minute per IP) is kept in memory per server instance and keys on the first `X-Forwarded-For` entry, which a client can spoof unless the hosting proxy overwrites it. Before enabling a paid provider on a public URL, put a shared rate limiter or authentication in front of the endpoint.
 
 ## Tech stack
 

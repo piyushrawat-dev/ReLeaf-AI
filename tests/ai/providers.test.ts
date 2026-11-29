@@ -11,6 +11,7 @@ import {
   IAM_TOKEN_URL,
   WATSONX_API_VERSION,
   WatsonxProvider,
+  __resetIamTokenCacheForTests,
 } from "@/lib/ai/granite-provider";
 
 const reply = (content: string) => ({ choices: [{ message: { role: "assistant", content } }] });
@@ -19,6 +20,7 @@ const json = (body: unknown, status = 200) =>
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  __resetIamTokenCacheForTests();
 });
 
 describe("getProvider", () => {
@@ -102,6 +104,63 @@ describe("WatsonxProvider", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+
+  it("reuses a cached IAM token until shortly before it expires", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(json({ access_token: "tok-1", expires_in: 3600 }))
+        .mockResolvedValueOnce(json(reply("a")))
+        .mockResolvedValueOnce(json(reply("b")))
+        .mockResolvedValueOnce(json({ access_token: "tok-2", expires_in: 3600 }))
+        .mockResolvedValueOnce(json(reply("c")));
+      vi.stubGlobal("fetch", fetchMock);
+      const provider = new WatsonxProvider(env);
+
+      await provider.generate("S", {});
+      await new WatsonxProvider(env).generate("S", {});
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe("Bearer tok-1");
+
+      // 56 minutes later the token is inside the 5 minute refresh margin.
+      vi.setSystemTime(Date.now() + 56 * 60_000);
+      await provider.generate("S", {});
+      expect(fetchMock.mock.calls[3][0]).toBe(IAM_TOKEN_URL);
+      expect(fetchMock.mock.calls[4][1].headers.Authorization).toBe("Bearer tok-2");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not cache a token without expires_in", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: "t1" }))
+      .mockResolvedValueOnce(json(reply("a")))
+      .mockResolvedValueOnce(json({ access_token: "t2" }))
+      .mockResolvedValueOnce(json(reply("b")));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new WatsonxProvider(env);
+    await provider.generate("S", {});
+    await provider.generate("S", {});
+    expect(fetchMock.mock.calls[2][0]).toBe(IAM_TOKEN_URL);
+  });
+
+  it("drops the cached token when the chat call fails", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ access_token: "t1", expires_in: 3600 }))
+      .mockResolvedValueOnce(json({ error: "expired" }, 401))
+      .mockResolvedValueOnce(json({ access_token: "t2", expires_in: 3600 }))
+      .mockResolvedValueOnce(json(reply("ok")));
+    vi.stubGlobal("fetch", fetchMock);
+    const provider = new WatsonxProvider(env);
+    await expect(provider.generate("S", {})).rejects.toThrow(/401/);
+    await expect(provider.generate("S", {})).resolves.toBe("ok");
+    expect(fetchMock.mock.calls[2][0]).toBe(IAM_TOKEN_URL);
+    expect(fetchMock.mock.calls[3][1].headers.Authorization).toBe("Bearer t2");
+  });
 
   it("throws on HTTP errors without leaking the key", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(json({ error: "no" }, 401)));

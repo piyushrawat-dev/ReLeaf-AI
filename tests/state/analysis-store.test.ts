@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeScenario } from "@/lib/calculations";
 import {
+  EXPLAIN_CLIENT_TIMEOUT_MS,
+  EXPLAIN_UNREACHABLE_MESSAGE,
   STORAGE_KEY,
   __resetAnalysisStoreForTests,
   clearAnalysis,
@@ -141,6 +143,29 @@ describe("requestExplanation", () => {
     release();
     vi.advanceTimersByTime(200);
     expect(signal?.aborted).toBe(true);
+  });
+
+  it("gives up after the client timeout and stores the unreachable fallback", async () => {
+    const timeout = new AbortController();
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+    try {
+      const fetchMock = vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+          }),
+      );
+      setAnalysis(result);
+      requestExplanation(fetchMock as unknown as typeof fetch);
+      expect(timeoutSpy).toHaveBeenCalledWith(EXPLAIN_CLIENT_TIMEOUT_MS);
+
+      timeout.abort(new DOMException("timed out", "TimeoutError"));
+      await vi.waitFor(() =>
+        expect(getAnalysis()?.explanation?.error).toBe(EXPLAIN_UNREACHABLE_MESSAGE),
+      );
+    } finally {
+      timeoutSpy.mockRestore();
+    }
   });
 
   it("stores a fallback result when the endpoint is unreachable, and can retry", async () => {

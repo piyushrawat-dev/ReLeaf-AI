@@ -117,8 +117,10 @@ lib/ai/
   fallback.ts                  FALLBACK_MESSAGE, FALLBACK_RESULT, buildFallback
   index.ts                     public surface used by route handlers
 
-lib/validation/input-schema.ts treeInputSchema, TREE_TYPES, AREA_TYPES, labels, PRD §18 messages
+lib/validation/input-schema.ts treeInputSchema, TREE_TYPES, AREA_TYPES, labels, PRD §18 messages,
+                               MAX_LOCATION_LENGTH (state and district trimmed, 1 to 100 characters)
 lib/state/analysis-store.ts    sessionStorage store, useAnalysis(), requestExplanation()
+lib/rate-limit.ts              createRateLimiter, clientKey, explainRateLimiter (10 per IP per minute)
 lib/data/indian-states.ts      supported states and union territories
 lib/data/example-scenario.ts   EXAMPLE_RESULT = analyzeScenario(EXAMPLE_INPUT) for the Home page
 lib/types/                     TreeInput, ImpactReport, RestorationReport, AnalysisResult,
@@ -189,7 +191,9 @@ export interface AIProvider {
 | `granite` | `GraniteProvider` | `POST {AI_ENDPOINT}/chat/completions`, body `{ model, messages, max_tokens: 1200, temperature: 0.2, response_format: { type: "json_object" } }`, optional `Authorization: Bearer {AI_API_KEY}` |
 | `watsonx` | `WatsonxProvider` | `POST https://iam.cloud.ibm.com/identity/token` (API key grant), then `POST {AI_ENDPOINT}/ml/v1/text/chat?version=2025-02-11` with `{ model_id, project_id, messages, max_completion_tokens: 1200, temperature: 0.2, response_format }` |
 
-Both live providers read `choices[0].message.content`, use a 20 second `AbortSignal.timeout`, and throw descriptive errors that never include the API key. Missing required variables throw inside `generate()` before any request is made.
+Both live providers read `choices[0].message.content`, use a 15 second `AbortSignal.timeout` per HTTP request, and throw descriptive errors that never include the API key. Missing required variables throw inside `generate()` before any request is made.
+
+`WatsonxProvider` caches the IAM token in a module-level map keyed by API key until 5 minutes before `expires_in`. A token without `expires_in` is used once. A failed chat call drops the cached token. With the cache, the worst case before fallback is one IAM exchange plus two chat attempts, about 45 seconds.
 
 ### 6.4 Pipeline (`explainAnalysis`)
 
@@ -199,6 +203,8 @@ Both live providers read `choices[0].message.content`, use a 20 second `AbortSig
 4. On success, overwrite `restoration_summary.target`, `survival_assumption` and `initial_planting_requirement` with the engine values and return `{ success: true, source: provider.name, explanation }`.
 5. A second malformed output, a thrown error or a timeout returns `buildFallback()`: `{ success: false, source: "fallback", explanation: null, error: FALLBACK_MESSAGE }`. The reason is logged on the server with `console.warn` and not sent to the client.
 
+Only the structured restoration numbers are overwritten. Figures inside the free-text fields (`headline`, `explanation`, `key_impacts`, `recommendations`, `assumptions`) are not checked against the payload. A strict check would reject legitimate rounding such as "about 1,000 tonnes" and push most live responses into the fallback, so the MVP relies on the prompt instruction, the AI-generated label and the calculated values shown next to the panel. This is listed in the README limitations.
+
 ---
 
 ## 7. Client State and Persistence
@@ -207,7 +213,7 @@ Both live providers read `choices[0].message.content`, use a 20 second `AbortSig
 - `lib/state/analysis-store.ts` keeps an in-memory cache, validates anything read from storage (`isStoredAnalysis`) and notifies subscribers on change.
 - `useAnalysis()` uses `useSyncExternalStore` with a server snapshot of `null`, so server HTML and the first client render match. It returns `{ data, ready }`.
 - `components/screen/AnalysisGate.tsx` shows "Loading your analysis..." until `ready`, then either the "No analysis yet" empty state or the screen content. Result screens never fall back to example numbers.
-- `requestExplanation()` sends at most one `/api/explain` request per analysis at a time. Callers acquire and release interest; the request is aborted only when no caller remains after a 100 ms grace period, so a React StrictMode remount reuses the in-flight request. A network error or non-JSON reply is stored as a fallback with `EXPLAIN_UNREACHABLE_MESSAGE`.
+- `requestExplanation()` sends at most one `/api/explain` request per analysis at a time. Callers acquire and release interest; the request is aborted only when no caller remains after a 100 ms grace period, so a React StrictMode remount reuses the in-flight request. The request has a 55 second client deadline (`EXPLAIN_CLIENT_TIMEOUT_MS`, combined with the abort signal through `AbortSignal.any`). A network error, a timeout or a non-JSON reply is stored as a fallback with `EXPLAIN_UNREACHABLE_MESSAGE`. A 429 reply already has the fallback shape and is stored as is.
 - A new analysis replaces the old one. There is no history, sharing or comparison storage.
 - No personal data is collected (PRD §21.4): inputs are a state, a district string and tree metrics.
 
@@ -226,6 +232,8 @@ Both live providers read `choices[0].message.content`, use a 20 second `AbortSig
 
 - `getProvider(env)` reads `AI_PROVIDER` per request. An unknown value throws; the route catches it and returns the fallback, so a typo is visible as "explanation unavailable" rather than silently serving mock text.
 - Environment variables are read only in server code. Nothing is exposed with `NEXT_PUBLIC_`.
+- `app/api/explain/route.ts` sets `export const maxDuration = 60` so hosts that honour the route segment config allow the watsonx worst case (about 45 seconds).
+- `/api/explain` is unauthenticated. `explainRateLimiter` allows 10 valid requests per client IP per minute, keyed on the first `X-Forwarded-For` entry (then `X-Real-IP`). The state is in memory, per server instance, and the header can be spoofed unless the proxy overwrites it. A public deployment with a paid provider needs a shared limiter or authentication in front of the route.
 - Build with `npm run build`, serve with `npm start`. Any Node.js host that runs Next.js 16 works (Node 20.9 or newer). Pages are static; the two API routes are dynamic.
 - `lib/calculations/` has no framework dependencies, so it can be moved into a separate package or service later without changes.
 
@@ -243,11 +251,12 @@ Both live providers read `choices[0].message.content`, use a 20 second `AbortSig
 | `/api/explain` | body is not JSON | 400 | `{ "error": "Invalid JSON body." }` |
 | `/api/explain` | no `input` in body | 400 | `{ "error": "Request body must include an input object." }` |
 | `/api/explain` | invalid `input` | 400 | `{ error, issues }` as above |
+| `/api/explain` | more than 10 valid requests per IP per minute | 429 | fallback shape with the rate-limit message, `Retry-After` header |
 
 Client behaviour:
 
 - `/analyze`: a 400 shows `body.error` in a danger banner. A network error or 5xx shows "We could not calculate the results right now. Please check your connection and try again." with a "Try again" button that resends the same input.
-- `/explanation`: a fallback response or an unreachable endpoint shows the amber fallback panel with "Try again", which clears the stored explanation and requests a new one.
+- `/explanation`: a fallback response, a 429, a timeout or an unreachable endpoint shows the amber fallback panel with "Try again", which clears the stored explanation and requests a new one.
 
 ---
 
@@ -261,12 +270,12 @@ Client behaviour:
 | Scenario 4 (`treeCount: -50`) | `tests/validation/input-schema.test.ts`, `tests/api/analyze.test.ts` | Rejected with "Please enter a positive number of trees.", HTTP 400 |
 | Scenario 5 (missing age and diameter) | `tests/validation/input-schema.test.ts` | Rejected with "Additional tree information is required for a more meaningful estimate." |
 | Biomass equations | `tests/calculations/biomass.test.ts` | Each equation against independently written formulas and hand-checked values |
-| Engine details | `tests/calculations/engine.test.ts` | Carbon chain, restoration rounding, considerations, warnings, determinism |
+| Engine details | `tests/calculations/engine.test.ts` | Carbon chain, restoration rounding, considerations, warnings (including age 0), determinism |
 | Prompt and schema | `tests/ai/prompt-schema.test.ts` | Prompt equals the PRD §15 block, payload contents, PRD §16 schema |
 | AI pipeline | `tests/ai/explain.test.ts` | Retry once, fallback, overwrite of restoration numbers, JSON extraction |
-| Providers | `tests/ai/providers.test.ts` | `getProvider`, watsonx IAM and chat request shape, Granite request shape, missing variables |
-| Endpoints | `tests/api/analyze.test.ts`, `tests/api/explain.test.ts` | Status codes, recomputation on the server, fallback for unknown or unconfigured providers |
-| Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication |
+| Providers | `tests/ai/providers.test.ts` | `getProvider`, watsonx IAM and chat request shape, IAM token caching, Granite request shape, missing variables |
+| Endpoints | `tests/api/analyze.test.ts`, `tests/api/explain.test.ts` | Status codes, recomputation on the server, fallback for unknown or unconfigured providers, 429 rate limit |
+| Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication, client timeout |
 | UI | `tests/ui/growth-timeline.test.ts` | Timeline renders 1, 3 and 5 stages |
 
 Manual end-to-end check: `AI_PROVIDER=mock npm run build && npm start`, then submit the form and walk through the five steps.

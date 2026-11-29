@@ -20,7 +20,7 @@
 import { useState, useCallback, useId, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown } from "lucide-react";
-import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS } from "@/lib/validation/input-schema";
+import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS, MAX_LOCATION_LENGTH } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
 import type { TreeInput } from "@/lib/types";
 
@@ -206,6 +206,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
               id="district"
               type="text"
               placeholder="e.g. Dehradun"
+              maxLength={MAX_LOCATION_LENGTH}
               value={form.district}
               onChange={(e) => updateField("district", e.target.value)}
               onBlur={() => handleBlur("district")}

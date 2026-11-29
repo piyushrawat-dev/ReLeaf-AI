@@ -217,7 +217,7 @@ The system shall provide the fields in §8 and validate them with one schema on 
 - Tree count must be a positive whole number.
 - Age must be zero or greater.
 - Diameter must be positive.
-- Location fields must not be empty.
+- Location fields must not be empty after trimming whitespace and are at most 100 characters.
 - Numeric inputs have upper bounds (§8). Values that are allowed but unusual produce warnings (§18).
 
 ### FR-02: Impact Calculation
@@ -485,7 +485,7 @@ The MVP blocks submission until age and diameter are entered; it does not run a 
 
 ### Extreme values
 
-Flag unusual inputs and ask the user to verify them, without blocking: more than 10,000 trees, diameter below 5 cm or above 200 cm, age above 200 years, or diameter growth above 5 cm per year of age. Values beyond the hard limits in §8 are rejected.
+Flag unusual inputs and ask the user to verify them, without blocking: more than 10,000 trees, diameter below 5 cm or above 200 cm, age above 200 years, diameter growth above 5 cm per year of age, or age 0 with a diameter above 5 cm. Values beyond the hard limits in §8 are rejected.
 
 ### Unsupported location
 

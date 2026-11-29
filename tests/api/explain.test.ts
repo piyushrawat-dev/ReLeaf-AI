@@ -2,20 +2,25 @@
  * POST /api/explain route handler (architecture.md §3, §6).
  */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/explain/route";
+import { EXPLAIN_RATE_LIMIT, RATE_LIMIT_MESSAGE, explainRateLimiter } from "@/lib/rate-limit";
 import { analyzeScenario } from "@/lib/calculations";
 import { FALLBACK_MESSAGE } from "@/lib/ai/fallback";
 import { SCENARIO_2 } from "../fixtures";
 
-const post = (body: string) =>
+const post = (body: string, headers: Record<string, string> = {}) =>
   POST(
     new Request("http://localhost/api/explain", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...headers },
       body,
     }),
   );
+
+beforeEach(() => {
+  explainRateLimiter.reset();
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -87,5 +92,27 @@ describe("POST /api/explain", () => {
     const res = await post(JSON.stringify({ input: SCENARIO_2 }));
     expect(res.status).toBe(200);
     expect((await res.json()).source).toBe("fallback");
+  });
+
+  it("returns 429 with a fallback body once a client exceeds the rate limit", async () => {
+    vi.stubEnv("AI_PROVIDER", "mock");
+    const body = JSON.stringify({ input: SCENARIO_2 });
+    const ip = { "x-forwarded-for": "203.0.113.7, 10.0.0.1" };
+    for (let i = 0; i < EXPLAIN_RATE_LIMIT; i++) {
+      expect((await post(body, ip)).status).toBe(200);
+    }
+    const limited = await post(body, ip);
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(await limited.json()).toEqual({
+      success: false,
+      source: "fallback",
+      explanation: null,
+      error: RATE_LIMIT_MESSAGE,
+    });
+
+    // Other clients are unaffected; invalid bodies are rejected before the limiter.
+    expect((await post(body, { "x-forwarded-for": "198.51.100.2" })).status).toBe(200);
+    expect((await post("{not json", ip)).status).toBe(400);
   });
 });

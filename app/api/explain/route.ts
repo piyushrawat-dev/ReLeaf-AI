@@ -11,11 +11,23 @@
  * with an AIExplanationResult (success, or the static fallback), so the
  * client can render gracefully. One-way data flow: this endpoint never
  * writes to or influences /api/analyze output.
+ *
+ * Valid requests are rate limited per client IP (EXPLAIN_RATE_LIMIT per
+ * minute, in memory per server instance). Over the limit the route returns
+ * 429 with a fallback-shaped body, so the client shows a fallback panel.
  */
 
 import { treeInputSchema } from "@/lib/validation/input-schema";
 import { analyzeScenario } from "@/lib/calculations";
 import { buildFallback, explainAnalysis, getProvider } from "@/lib/ai";
+import { RATE_LIMIT_MESSAGE, clientKey, explainRateLimiter } from "@/lib/rate-limit";
+import type { AIExplanationResult } from "@/lib/types";
+
+/**
+ * Upper bound for the whole request (seconds). The watsonx worst case is
+ * about 45 s (see REQUEST_TIMEOUT_MS in lib/ai/granite-provider.ts).
+ */
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -41,6 +53,20 @@ export async function POST(request: Request) {
       { error: issues[0]?.message ?? "Invalid input.", issues },
       { status: 400 },
     );
+  }
+
+  const limit = explainRateLimiter.check(clientKey(request));
+  if (!limit.allowed) {
+    const body: AIExplanationResult = {
+      success: false,
+      source: "fallback",
+      explanation: null,
+      error: RATE_LIMIT_MESSAGE,
+    };
+    return Response.json(body, {
+      status: 429,
+      headers: { "Retry-After": String(limit.retryAfterSeconds) },
+    });
   }
 
   const result = analyzeScenario(parsed.data);

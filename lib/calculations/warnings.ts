@@ -29,10 +29,12 @@ export function plausibilityWarnings(input: TreeInput): string[] {
       `An average age above ${T.maxAge_years} years is unusually high. Please verify your entry.`,
     );
   }
-  if (
-    input.averageAge > 0 &&
-    input.averageDiameter / input.averageAge > T.maxDiameterGrowth_cm_per_year
-  ) {
+  // Age 0 has no growth rate, so any trunk above sapling size is implausible.
+  const implausibleGrowth =
+    input.averageAge === 0
+      ? input.averageDiameter > T.minDiameter_cm
+      : input.averageDiameter / input.averageAge > T.maxDiameterGrowth_cm_per_year;
+  if (implausibleGrowth) {
     warnings.push(
       "The trunk diameter is unusually large for the stated age. Please verify the age and diameter.",
     );
