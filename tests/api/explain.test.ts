@@ -71,9 +71,10 @@ describe("POST /api/explain", () => {
     expect(await res.json()).toEqual({ error: "Invalid JSON body." });
   });
 
-  it("returns 200 fallback when watsonx has no credentials", async () => {
-    vi.stubEnv("AI_PROVIDER", "watsonx");
-    vi.stubEnv("AI_API_KEY", "");
+  it("returns 200 fallback when bedrock has no AWS_REGION", async () => {
+    vi.stubEnv("AI_PROVIDER", "bedrock");
+    vi.stubEnv("AWS_REGION", "");
+    vi.stubEnv("AWS_DEFAULT_REGION", "");
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const res = await post(JSON.stringify({ input: SCENARIO_2 }));

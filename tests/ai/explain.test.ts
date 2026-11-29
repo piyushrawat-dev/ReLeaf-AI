@@ -22,7 +22,7 @@ function fakeProvider(...outputs: (string | Error)[]) {
     if (next instanceof Error) throw next;
     return next ?? "";
   });
-  const provider: AIProvider = { name: "granite", generate };
+  const provider: AIProvider = { name: "bedrock", generate };
   return { provider, generate };
 }
 
@@ -31,7 +31,7 @@ describe("explainAnalysis", () => {
     const { provider, generate } = fakeProvider(validJson);
     const res = await explainAnalysis(result, provider);
     expect(res.success).toBe(true);
-    expect(res.source).toBe("granite");
+    expect(res.source).toBe("bedrock");
     expect(generate).toHaveBeenCalledTimes(1);
     expect(generate.mock.calls[0][0]).toBe(SYSTEM_PROMPT);
   });

@@ -37,7 +37,7 @@ export const EXPLAIN_UNREACHABLE_MESSAGE =
 
 /**
  * Client deadline for POST /api/explain. Longer than the server worst case
- * (about 45 s) and shorter than the route's maxDuration of 60 s. On timeout
+ * (about 30 s for Bedrock) and shorter than the route's maxDuration of 60 s. On timeout
  * the request is treated as unreachable and the fallback panel is shown.
  */
 export const EXPLAIN_CLIENT_TIMEOUT_MS = 55_000;

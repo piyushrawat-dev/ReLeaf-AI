@@ -26,7 +26,7 @@ export interface AIExplanation {
 }
 
 /** Where an explanation came from; "fallback" means the static fallback */
-export type AIExplanationSource = "mock" | "granite" | "watsonx" | "fallback";
+export type AIExplanationSource = "mock" | "bedrock" | "fallback";
 
 /** Wrapper for AI response with status metadata */
 export interface AIExplanationResult {

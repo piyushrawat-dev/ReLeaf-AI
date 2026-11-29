@@ -24,8 +24,9 @@ import { RATE_LIMIT_MESSAGE, clientKey, explainRateLimiter } from "@/lib/rate-li
 import type { AIExplanationResult } from "@/lib/types";
 
 /**
- * Upper bound for the whole request (seconds). The watsonx worst case is
- * about 45 s (see REQUEST_TIMEOUT_MS in lib/ai/granite-provider.ts).
+ * Upper bound for the whole request (seconds). The Bedrock worst case is
+ * two Converse attempts of 15 s each, about 30 s (see REQUEST_TIMEOUT_MS in
+ * lib/ai/bedrock-provider.ts).
  */
 export const maxDuration = 60;
 

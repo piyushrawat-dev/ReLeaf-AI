@@ -36,8 +36,7 @@ interface AIExplanationPanelProps {
 
 const SOURCE_LABELS: Record<AIExplanationSource, string> = {
   mock: "Demo provider (sample text, not a live AI model)",
-  granite: "IBM Granite",
-  watsonx: "IBM watsonx.ai (Granite)",
+  bedrock: "Amazon Bedrock",
   fallback: "Static fallback",
 };
 
