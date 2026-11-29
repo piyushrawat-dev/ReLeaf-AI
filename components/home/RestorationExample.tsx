@@ -93,7 +93,7 @@ export function RestorationExample() {
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <p className={`text-sm font-semibold ${highlight ? "text-secondary-light" : "text-charcoal/60"}`}>
+                  <p className={`text-sm font-semibold ${highlight ? "text-secondary-light" : "text-charcoal/65"}`}>
                     {stage.label}
                   </p>
                   <Icon
@@ -124,7 +124,7 @@ export function RestorationExample() {
 
         {/* Derivation */}
         <Reveal delay={0.2} className="mt-8 flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-charcoal/60">How the planting estimate is derived</p>
+          <p className="text-sm text-charcoal/65">How the planting estimate is derived</p>
           <p className="metric-value rounded-xl border border-primary/15 bg-white px-5 py-2.5 text-lg text-primary shadow-soft">
             {derivation}
           </p>
@@ -159,11 +159,11 @@ export function RestorationExample() {
               <li key={stage.label} className="flex flex-col items-center text-center">
                 <GrowthGlyph height={stage.height} index={i} />
                 <p className="mt-2 font-heading text-base font-semibold text-primary">{stage.label}</p>
-                <p className="metric-value text-xs text-charcoal/50">{stage.years}</p>
+                <p className="metric-value text-xs text-charcoal/65">{stage.years}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-center text-xs text-charcoal/50">
+          <p className="mt-4 text-center text-xs text-charcoal/65">
             Illustrative only. Actual recovery depends on species, site conditions,
             survival, growth and ongoing care.
           </p>

@@ -87,7 +87,7 @@ export default function AnalyzePage() {
           </Reveal>
 
           <Reveal delay={0.5} immediate>
-            <ul className="mt-4 space-y-3 rounded-2xl border border-earth/15 bg-white/80 p-5 text-xs leading-relaxed text-charcoal/60 backdrop-blur-sm">
+            <ul className="mt-4 space-y-3 rounded-2xl border border-earth/15 bg-white/80 p-5 text-xs leading-relaxed text-charcoal/65 backdrop-blur-sm">
               <li className="flex gap-2.5">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-light" aria-hidden="true" />
                 No personal data needed. Inputs are location names and tree metrics only.
@@ -97,7 +97,7 @@ export default function AnalyzePage() {
                 Decision support, not a formal Environmental Impact Assessment.
               </li>
             </ul>
-            <p className="mt-4 text-center text-xs text-charcoal/50 lg:text-left">
+            <p className="mt-4 text-center text-xs text-charcoal/65 lg:text-left">
               Aligned with{" "}
               <span className="font-medium text-primary-light">SDG 15: Life on Land</span>
               {" "}and{" "}

@@ -89,7 +89,7 @@ export function AIExplanationPanel({
               calculator and are still valid.
             </p>
             {error && (
-              <p className="mt-2 font-mono text-xs text-charcoal/50">
+              <p className="mt-2 font-mono text-xs text-charcoal/65">
                 {error}
               </p>
             )}
@@ -177,7 +177,7 @@ export function AIExplanationPanel({
           </RevealItem>
         )}
 
-        <RevealItem as="p" className="border-t border-secondary/20 pt-5 text-xs leading-relaxed text-charcoal/60">
+        <RevealItem as="p" className="border-t border-secondary/20 pt-5 text-xs leading-relaxed text-charcoal/65">
           This text was written by an AI model from the calculated results. It may contain mistakes.
           The figures themselves come from the calculator, and the decision stays with you.
         </RevealItem>

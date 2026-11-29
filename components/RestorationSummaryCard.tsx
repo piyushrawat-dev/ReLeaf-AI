@@ -19,7 +19,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { Sprout, TreesIcon, Target, Clock, MapPin, Divide, Equal } from "lucide-react";
 import { AssumptionBadge } from "./AssumptionBadge";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
-import { GrowthTimeline } from "@/components/restoration/GrowthTimeline";
+import { GrowthTimeline, type GrowthStage } from "@/components/restoration/GrowthTimeline";
+import { RESTORATION_STAGES } from "@/lib/data/placeholder";
 import type { RestorationReport } from "@/lib/types";
 
 interface RestorationSummaryCardProps {
@@ -28,12 +29,15 @@ interface RestorationSummaryCardProps {
   locationConsiderations?: string[];
   /** Whether location is unsupported (triggers PRD §18 fallback) */
   locationUnsupported?: boolean;
+  /** Restoration horizon stages shown under report.restorationHorizon */
+  stages?: readonly GrowthStage[];
 }
 
 export function RestorationSummaryCard({
   report,
   locationConsiderations,
   locationUnsupported = false,
+  stages = RESTORATION_STAGES,
 }: RestorationSummaryCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const survivalPct = Math.round(report.survivalRate * 100);
@@ -52,9 +56,9 @@ export function RestorationSummaryCard({
           </div>
           <p className="flex items-baseline gap-2">
             <AnimatedNumber value={report.restorationTarget} srSuffix="trees" className="metric-value text-3xl text-charcoal" />
-            <span className="text-sm text-charcoal/50" aria-hidden="true">trees</span>
+            <span className="text-sm text-charcoal/65" aria-hidden="true">trees</span>
           </p>
-          <p className="mt-1 text-xs text-charcoal/55">Equal to trees removed</p>
+          <p className="mt-1 text-xs text-charcoal/65">Equal to trees removed</p>
         </RevealItem>
 
         <Operator icon={<Divide className="h-4 w-4" />} label="divided by" />
@@ -72,7 +76,7 @@ export function RestorationSummaryCard({
                 stroke="url(#survival-gradient)"
                 strokeWidth="6"
                 strokeLinecap="round"
-                initial={prefersReducedMotion ? false : { pathLength: 0 }}
+                initial={{ pathLength: 0 }}
                 animate={{ pathLength: report.survivalRate }}
                 transition={prefersReducedMotion ? { duration: 0 } : { duration: 1.4, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
               />
@@ -141,8 +145,8 @@ export function RestorationSummaryCard({
           <h3 className="font-body text-sm font-medium text-charcoal/70">Suggested Restoration Horizon</h3>
         </div>
         <p className="mb-8 leading-relaxed text-charcoal">{report.restorationHorizon}</p>
-        <GrowthTimeline />
-        <p className="mt-8 text-xs text-charcoal/55">
+        <GrowthTimeline stages={stages} />
+        <p className="mt-8 text-xs text-charcoal/65">
           Actual recovery depends on species, site conditions, survival, growth,
           and ecosystem characteristics.
         </p>
@@ -157,7 +161,7 @@ export function RestorationSummaryCard({
           <h3 className="font-body text-sm font-semibold text-charcoal/70">Location Considerations</h3>
         </div>
         {locationUnsupported ? (
-          <p className="text-sm italic text-charcoal/60">
+          <p className="text-sm italic text-charcoal/65">
             Location-specific recommendations are unavailable for this input.
           </p>
         ) : locationConsiderations && locationConsiderations.length > 0 ? (
@@ -174,7 +178,7 @@ export function RestorationSummaryCard({
             ))}
           </RevealGroup>
         ) : (
-          <p className="text-sm text-charcoal/55">
+          <p className="text-sm text-charcoal/65">
             Location considerations will be available after analysis.
           </p>
         )}

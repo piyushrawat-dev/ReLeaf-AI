@@ -170,7 +170,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
             transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 24 }}
           />
         </div>
-        <span className="shrink-0 text-xs font-medium text-charcoal/55">
+        <span className="shrink-0 text-xs font-medium text-charcoal/65">
           {filledCount} of {REQUIRED_FIELDS.length} required fields
         </span>
       </div>
@@ -346,7 +346,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
             </div>
           </FormField>
         </div>
-        <p className="mt-4 text-xs leading-relaxed text-charcoal/50">
+        <p className="mt-4 text-xs leading-relaxed text-charcoal/65">
           Not sure of the species? Keep <span className="font-medium text-charcoal/70">Unknown / Mixed</span>.
           A general estimate is applied and clearly labelled.
         </p>
@@ -400,7 +400,7 @@ function SectionLegend({ icon, title, hint }: { icon: React.ReactNode; title: st
           </span>
           <span className="font-heading text-lg font-semibold text-primary">{title}</span>
         </span>
-        <span className="text-xs text-charcoal/45">{hint}</span>
+        <span className="text-xs text-charcoal/65">{hint}</span>
       </span>
     </legend>
   );
@@ -410,7 +410,7 @@ function SuffixInput({ suffix, children }: { suffix: string; children: React.Rea
   return (
     <div className="relative">
       {children}
-      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-charcoal/45" aria-hidden="true">
+      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-charcoal/65" aria-hidden="true">
         {suffix}
       </span>
     </div>
@@ -439,7 +439,7 @@ function FormField({ id, label, required, suffix, error, children }: FormFieldPr
         {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
         {required && <span className="sr-only"> (required)</span>}
         {suffix && (
-          <span className="ml-1 font-normal text-charcoal/40">({suffix})</span>
+          <span className="ml-1 font-normal text-charcoal/65">({suffix})</span>
         )}
       </label>
       {children}

@@ -10,7 +10,8 @@
  *   indicator (shared layoutId pill), connector progress and a thin
  *   overall progress bar. Steps collapse to icon-only links on small screens.
  *
- * Motion honours prefers-reduced-motion via MotionConfig reducedMotion="user".
+ * Motion honours prefers-reduced-motion via MotionConfig reducedMotion="user"
+ * and explicit zero-duration transitions from useReducedMotion().
  */
 
 "use client";
@@ -133,7 +134,7 @@ function StepsHeader({ pathname }: { pathname: string }) {
         <Link
           href="/"
           aria-label="Home"
-          className="hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-charcoal/60 transition-colors hover:bg-primary/5 hover:text-primary lg:inline-flex"
+          className="hidden shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-charcoal/65 transition-colors hover:bg-primary/5 hover:text-primary lg:inline-flex"
         >
           <House className="h-4 w-4" aria-hidden="true" />
           <span>Home</span>
@@ -161,7 +162,11 @@ function StepsHeader({ pathname }: { pathname: string }) {
                         className="absolute inset-0 origin-left bg-primary/60"
                         initial={false}
                         animate={{ scaleX: reached ? 1 : 0 }}
-                        transition={{ duration: 0.45, ease: "easeOut", delay: reached ? 0.05 * i : 0 }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.45, ease: "easeOut", delay: reached ? 0.05 * i : 0 }
+                        }
                       />
                     </span>
                   )}
@@ -175,7 +180,7 @@ function StepsHeader({ pathname }: { pathname: string }) {
                         ? "text-white"
                         : isPast
                           ? "text-primary hover:bg-primary/5"
-                          : "text-charcoal/45 hover:bg-charcoal/5 hover:text-charcoal/70"
+                          : "text-charcoal/65 hover:bg-charcoal/5 hover:text-charcoal"
                     }`}
                   >
                     {isActive && (
@@ -205,7 +210,7 @@ function StepsHeader({ pathname }: { pathname: string }) {
 
         {/* Compact current-step label for small screens */}
         {current && (
-          <p className="hidden shrink-0 text-xs font-medium text-charcoal/50 sm:block md:hidden">
+          <p className="hidden shrink-0 text-xs font-medium text-charcoal/65 sm:block md:hidden">
             {currentIndex + 1}/{STEPS.length} · {current.label}
           </p>
         )}
@@ -217,7 +222,7 @@ function StepsHeader({ pathname }: { pathname: string }) {
           className="h-full origin-left bg-linear-to-r from-secondary to-primary-light"
           initial={false}
           animate={{ scaleX: progress }}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
         />
       </div>
     </header>

@@ -117,7 +117,7 @@ export function AudienceSection() {
                     </span>
                     <span className="text-xs leading-tight">
                       <span className="block font-semibold text-primary">SDG {sdg.number}</span>
-                      <span className="text-charcoal/60">{sdg.title}</span>
+                      <span className="text-charcoal/65">{sdg.title}</span>
                     </span>
                   </li>
                 ))}

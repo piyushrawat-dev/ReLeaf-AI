@@ -116,7 +116,7 @@ export default function ImpactPage() {
           emphasis="feature"
         >
           {/* PRD §11.5 verbatim disclaimer */}
-          <p className="mt-4 border-t border-earth/10 pt-4 text-xs leading-relaxed text-charcoal/60">
+          <p className="mt-4 border-t border-earth/10 pt-4 text-xs leading-relaxed text-charcoal/65">
             Canopy impact is an approximate model estimate and may vary
             significantly with species, crown shape, age, and site conditions.
           </p>

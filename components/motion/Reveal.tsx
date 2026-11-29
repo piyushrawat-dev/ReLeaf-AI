@@ -2,8 +2,13 @@
  * Reveal primitives: fade + rise entrance when content scrolls into view.
  * design.md §7: motion is subtle and purposeful; every primitive checks
  * useReducedMotion() and, when motion is reduced, snaps to the visible state
- * without animating. The motion element is always rendered (never swapped for
- * a plain tag) so hydration can overwrite the SSR `opacity:0` inline style.
+ * on mount without animating.
+ *
+ * Hydration: the server cannot know the user's motion preference, so it
+ * always renders the hidden start state (`opacity:0` + offset). Both branches
+ * use that same `initial` so the client's first render produces identical
+ * attributes; the reduced branch then jumps to visible with a zero-duration
+ * transition.
  *
  * - <Reveal>      single element fade/rise (optional delay)
  * - <RevealGroup> parent that staggers its <RevealItem> children
@@ -43,12 +48,11 @@ export function Reveal({
   const MotionTag = motion[as];
   const target = { opacity: 1, y: 0 };
 
-  // Always render the motion element so the client tree matches the SSR
-  // markup. Under reduced motion, `initial={false}` + `animate` snaps the
-  // element to its visible state on mount, overwriting the SSR opacity:0.
+  // Same `initial` as the animated branch (see file header), then snap to
+  // visible on mount regardless of viewport.
   if (prefersReducedMotion) {
     return (
-      <MotionTag className={className} initial={false} animate={target} transition={{ duration: 0 }}>
+      <MotionTag className={className} initial={{ opacity: 0, y }} animate={target} transition={{ duration: 0 }}>
         {children}
       </MotionTag>
     );
@@ -90,7 +94,7 @@ const itemVariants: Variants = {
 };
 
 const reducedItemVariants: Variants = {
-  hidden: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0 } },
 };
 
@@ -105,14 +109,14 @@ export function RevealGroup({
   const prefersReducedMotion = useReducedMotion();
   const MotionTag = motion[as];
 
-  // Reduced motion: start (and stay) in the "visible" variant. Children
-  // inherit initial={false}, so RevealItems snap to visible as well.
+  // Reduced motion: same "hidden" start as the server markup, then switch to
+  // "visible" on mount with no stagger; RevealItems use zero-duration variants.
   if (prefersReducedMotion) {
     return (
       <MotionTag
         className={className}
         variants={groupVariants(0, 0)}
-        initial={false}
+        initial="hidden"
         animate="visible"
       >
         {children}

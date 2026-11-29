@@ -84,6 +84,7 @@ export function HowItWorks() {
           />
           <motion.span
             aria-hidden="true"
+            data-noscript-reveal=""
             className="absolute bottom-6 left-6 top-6 w-px origin-top bg-linear-to-b from-secondary to-primary-light"
             style={{ scaleY: reduced ? 1 : lineScale }}
           />

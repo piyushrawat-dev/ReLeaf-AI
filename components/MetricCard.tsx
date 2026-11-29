@@ -81,7 +81,7 @@ export function MetricCard({
               type="button"
               onClick={() => setShowFormula((v) => !v)}
               className={`rounded-full p-1.5 transition-colors ${
-                showFormula ? "bg-primary text-white" : "text-charcoal/40 hover:bg-mist hover:text-primary"
+                showFormula ? "bg-primary text-white" : "text-charcoal/55 hover:bg-mist hover:text-primary"
               }`}
               aria-label={`${showFormula ? "Hide" : "Show"} formula for ${label}`}
               aria-expanded={showFormula}
@@ -107,7 +107,7 @@ export function MetricCard({
             <span className="sr-only"> {unit}</span>
           </span>
         )}
-        <span className="text-sm text-charcoal/50" aria-hidden="true">{unit}</span>
+        <span className="text-sm text-charcoal/65" aria-hidden="true">{unit}</span>
       </p>
 
       {/* Confidence note: always visible, amber, per design.md */}
@@ -132,7 +132,7 @@ export function MetricCard({
                 className="overflow-hidden"
               >
                 <div className="mt-4 rounded-xl border border-primary/10 bg-mist/70 px-4 py-3">
-                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-charcoal/50">Formula</p>
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-charcoal/65">Formula</p>
                   <p className="mt-1 font-mono text-xs leading-relaxed text-primary">{formulaTooltip}</p>
                 </div>
               </motion.div>

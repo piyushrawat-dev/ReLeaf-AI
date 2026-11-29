@@ -63,7 +63,7 @@ export function PageHeader({
         </RevealItem>
         {subtitle && (
           <RevealItem>
-            <p className="mt-3 text-base md:text-lg text-charcoal/60 leading-relaxed">
+            <p className="mt-3 text-base md:text-lg text-charcoal/65 leading-relaxed">
               {subtitle}
             </p>
           </RevealItem>

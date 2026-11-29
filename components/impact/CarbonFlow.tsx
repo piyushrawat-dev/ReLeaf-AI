@@ -45,10 +45,15 @@ export function CarbonFlow({ report }: CarbonFlowProps) {
               <motion.div
                 className={`h-full origin-left rounded-full ${row.bar}`}
                 style={{ width: `${(row.value / max) * 100}%` }}
-                initial={prefersReducedMotion ? false : { scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-                transition={{ duration: 1.1, delay: 0.2 + i * 0.25, ease: [0.16, 1, 0.3, 1] }}
+                data-noscript-reveal=""
+                initial={{ scaleX: 0 }}
+                {...(prefersReducedMotion
+                  ? { animate: { scaleX: 1 }, transition: { duration: 0 } }
+                  : {
+                      whileInView: { scaleX: 1 },
+                      viewport: { once: true, margin: "0px 0px -10% 0px" },
+                      transition: { duration: 1.1, delay: 0.2 + i * 0.25, ease: [0.16, 1, 0.3, 1] },
+                    })}
               />
             </div>
             <span className="metric-value col-start-2 text-sm text-charcoal sm:col-start-auto sm:text-right">
@@ -58,7 +63,7 @@ export function CarbonFlow({ report }: CarbonFlowProps) {
         ))}
       </ol>
 
-      <p className="mt-5 text-xs leading-relaxed text-charcoal/55">
+      <p className="mt-5 text-xs leading-relaxed text-charcoal/65">
         Carbon is roughly 47% of dry biomass. Each tonne of carbon, once released, corresponds to about
         3.67 tonnes of CO₂ (the ratio of molecular weights, 44/12).
       </p>
