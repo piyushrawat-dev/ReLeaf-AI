@@ -319,10 +319,12 @@ ReLeaf-AI/
 ├── components/
 │   ├── home/                      # Hero, HowItWorks, CalculationPipeline, RestorationExample,
 │   │                              # PrincipleSection, AudienceSection, FinalCTA, SectionHeading, TreeIllustration
-│   ├── motion/                    # Reveal, RevealGroup, RevealItem, AnimatedNumber, PageHeader
+│   ├── motion/                    # Reveal, AnimatedNumber, PageHeader, SplitText, SpotlightCard, Magnetic,
+│   │                              # ParallaxLayer, ParticleField, Marquee, ScrollProgress, SmoothScroll
+│   ├── analyze/                   # ScenarioPreview, CalculatingOverlay
 │   ├── screen/                    # ScreenShell, ScreenNav, AnalysisGate
 │   ├── impact/                    # ImpactView, CarbonFlow
-│   ├── restoration/               # RestorationView, GrowthTimeline
+│   ├── restoration/               # RestorationView, GrowthTimeline, PlantingGrid, planting-grid
 │   ├── explanation/               # ExplanationView
 │   └── *.tsx                      # InputForm, MetricCard, AssumptionBadge, RestorationSummaryCard,
 │                                  # AIExplanationPanel, ResponsibleAISection, ScenarioStepper, Footer, Logo
@@ -348,7 +350,7 @@ ReLeaf-AI/
 npm test
 ```
 
-Vitest runs 102 tests in a Node environment, with no network access:
+Vitest runs 113 tests in a Node environment, with no network access:
 
 | File | Covers |
 |---|---|
@@ -363,6 +365,7 @@ Vitest runs 102 tests in a Node environment, with no network access:
 | `tests/ai/providers.test.ts` | Provider selection, Bedrock Converse request shape, timeout signal, region and model settings, error wrapping, per-region client cache (fake client, no network) |
 | `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout, browsers without `AbortSignal.any` |
 | `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
+| `tests/ui/showcase-helpers.test.ts` | Planting grid dot cap, Scenario preview count parsing, SplitText screen-reader text, PageHeader step eyebrow and single `h1` |
 | `tests/smoke.test.ts` | Test runner sanity check |
 
 The Bedrock provider is tested only with a fake client. Run the app with real AWS credentials to check it end to end.
@@ -396,6 +399,7 @@ The Bedrock provider is tested only with a fake client. Run the app with real AW
 | Language | TypeScript | ^5 |
 | Styling | Tailwind CSS (`@tailwindcss/postcss`) | v4 |
 | Animation | motion (`motion/react`) | ^14.14.0 |
+| Smooth scrolling | lenis | ^1.3.29 |
 | Validation | Zod | ^4.6.5 |
 | Icons | lucide-react | ^1.47.0 |
 | Tests | Vitest | ^5.1.2 |
