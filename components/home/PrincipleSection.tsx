@@ -40,8 +40,8 @@ export function PrincipleSection() {
           </RevealItem>
 
           {/* AI card: same tint + badge as AIExplanationPanel */}
-          <RevealItem as="article" className="relative flex flex-col rounded-2xl border border-secondary/20 bg-secondary/5 p-7">
-            <span className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-secondary/15 px-2.5 py-1 text-xs font-medium text-primary">
+          <RevealItem as="article" className="relative flex flex-col rounded-2xl border border-secondary/30 bg-linear-to-br from-secondary/10 via-mist/80 to-white p-7 shadow-glow">
+            <span className="absolute right-5 top-5 inline-flex items-center gap-1 rounded-full bg-secondary/20 px-2.5 py-1 text-xs font-semibold text-primary">
               <Bot className="h-3 w-3" aria-hidden="true" />
               AI-generated
             </span>

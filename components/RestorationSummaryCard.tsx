@@ -1,15 +1,25 @@
 /**
- * RestorationSummaryCard — Screen 3 component
- * design.md §5: Shows target, survival rate, computed requirement + derivation string
- * 
- * Requirements:
- * - "625 trees" figure must ALWAYS show its derivation inline (formula shown, not hidden)
+ * RestorationSummaryCard: Screen 3 component
+ * design.md §5: shows target, survival rate, computed requirement + derivation string
+ * PRD §12 (Restoration Model), §18 (location fallback copy)
+ *
+ * UI redesign: an animated three-step equation (target ÷ survival =
+ * planting requirement) with an animated survival ring and count-up
+ * numbers, a seedling-to-tree horizon timeline, and location considerations.
+ *
+ * Requirements kept:
+ * - The planting figure ALWAYS shows its derivation inline (never hidden)
  * - Persistent, non-dismissible callout about ecological equivalence
- * - Location considerations section with fallback for unsupported locations
+ * - Location considerations with fallback for unsupported locations
  */
 
-import { Sprout, TreesIcon, Target, Clock } from "lucide-react";
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+import { Sprout, TreesIcon, Target, Clock, MapPin, Divide, Equal } from "lucide-react";
 import { AssumptionBadge } from "./AssumptionBadge";
+import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { GrowthTimeline } from "@/components/restoration/GrowthTimeline";
 import type { RestorationReport } from "@/lib/types";
 
 interface RestorationSummaryCardProps {
@@ -25,113 +35,162 @@ export function RestorationSummaryCard({
   locationConsiderations,
   locationUnsupported = false,
 }: RestorationSummaryCardProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const survivalPct = Math.round(report.survivalRate * 100);
+
   return (
     <div className="space-y-6">
-      {/* ── Main Metrics Grid ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* ── Equation: target ÷ survival = requirement ── */}
+      <RevealGroup immediate delay={0.25} stagger={0.25} className="grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1.15fr_auto_1.35fr]">
         {/* Restoration Target */}
-        <div className="bg-white rounded-xl border border-earth/15 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Target className="w-4 h-4 text-primary/70" />
-            <h3 className="text-sm font-medium text-charcoal/70">
-              Restoration Target
-            </h3>
-          </div>
-          <p className="metric-value text-2xl text-charcoal">
-            {report.restorationTarget.toLocaleString("en-IN")}
-            <span className="text-sm text-charcoal/50 ml-2 font-body font-normal">
-              trees
+        <RevealItem as="article" className="flex flex-col rounded-2xl border border-earth/15 bg-white p-5 shadow-soft">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mist text-primary" aria-hidden="true">
+              <Target className="h-4 w-4" />
             </span>
+            <h3 className="font-body text-sm font-medium text-charcoal/70">Restoration Target</h3>
+          </div>
+          <p className="flex items-baseline gap-2">
+            <AnimatedNumber value={report.restorationTarget} srSuffix="trees" className="metric-value text-3xl text-charcoal" />
+            <span className="text-sm text-charcoal/50" aria-hidden="true">trees</span>
           </p>
-        </div>
+          <p className="mt-1 text-xs text-charcoal/55">Equal to trees removed</p>
+        </RevealItem>
+
+        <Operator icon={<Divide className="h-4 w-4" />} label="divided by" />
 
         {/* Assumed Survival Rate */}
-        <div className="bg-white rounded-xl border border-earth/15 shadow-sm p-5">
-          <div className="flex items-center gap-2 mb-2">
-            <Sprout className="w-4 h-4 text-secondary" />
-            <h3 className="text-sm font-medium text-charcoal/70">
-              Assumed Survival Rate
-            </h3>
+        <RevealItem as="article" className="flex items-center gap-4 rounded-2xl border border-earth/15 bg-white p-5 shadow-soft">
+          <div className="relative h-16 w-16 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
+              <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" strokeWidth="6" className="text-primary/[0.08]" />
+              <motion.circle
+                cx="32"
+                cy="32"
+                r="27"
+                fill="none"
+                stroke="url(#survival-gradient)"
+                strokeWidth="6"
+                strokeLinecap="round"
+                initial={prefersReducedMotion ? false : { pathLength: 0 }}
+                animate={{ pathLength: report.survivalRate }}
+                transition={prefersReducedMotion ? { duration: 0 } : { duration: 1.4, delay: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              />
+              <defs>
+                <linearGradient id="survival-gradient" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0%" stopColor="#74C69D" />
+                  <stop offset="100%" stopColor="#2D6A4F" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <Sprout className="absolute inset-0 m-auto h-5 w-5 text-primary-light" />
           </div>
-          <p className="metric-value text-2xl text-charcoal">
-            {(report.survivalRate * 100).toFixed(0)}%
-          </p>
-          <span className="text-xs font-medium text-amber mt-1 inline-block">
-            Planning assumption
-          </span>
-        </div>
-      </div>
+          <div>
+            <h3 className="font-body text-sm font-medium text-charcoal/70">Assumed Survival Rate</h3>
+            <p className="metric-value text-3xl text-charcoal">
+              <AnimatedNumber value={survivalPct} decimals={0} />%
+            </p>
+            <span className="mt-0.5 inline-block text-xs font-semibold text-amber-ink">Planning assumption</span>
+          </div>
+        </RevealItem>
 
-      {/* ── Initial Planting Requirement (hero card) ── */}
-      <div className="bg-primary/5 rounded-xl border border-primary/15 p-6">
-        <div className="flex items-center gap-2 mb-3">
-          <TreesIcon className="w-5 h-5 text-primary" />
-          <h3 className="text-base font-semibold text-primary">
-            Initial Planting Requirement
-          </h3>
-        </div>
-        <p className="metric-value text-4xl text-primary mb-2">
-          {report.initialPlantingRequirement.toLocaleString("en-IN")}
-          <span className="text-base text-primary/60 ml-2 font-body font-normal">
-            trees
-          </span>
-        </p>
-        {/* Derivation ALWAYS shown — design.md: non-negotiable */}
-        <p className="text-sm text-charcoal/60 font-mono mb-4">
-          {report.derivation}
-          <span className="text-charcoal/40 ml-2">— survival-adjusted</span>
-        </p>
+        <Operator icon={<Equal className="h-4 w-4" />} label="equals" />
 
-        {/* Ecological equivalence disclaimer — non-dismissible, per PRD §8 and design.md */}
+        {/* ── Initial Planting Requirement (hero card) ── */}
+        <RevealItem as="article" className="relative overflow-hidden rounded-2xl bg-forest-gradient p-6 text-white shadow-lift animate-gradient-drift">
+          <div className="absolute inset-0 bg-grain" aria-hidden="true" />
+          <div className="relative">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-secondary-light" aria-hidden="true">
+                <TreesIcon className="h-5 w-5" />
+              </span>
+              <h3 className="font-body text-sm font-semibold text-white/90">Initial Planting Requirement</h3>
+            </div>
+            <p className="flex items-baseline gap-2">
+              <AnimatedNumber
+                value={report.initialPlantingRequirement}
+                duration={1.8}
+                srSuffix="trees"
+                className="metric-value text-5xl text-white"
+              />
+              <span className="text-base text-white/70" aria-hidden="true">trees</span>
+            </p>
+            {/* Derivation ALWAYS shown: design.md non-negotiable */}
+            <p className="mt-3 inline-flex flex-wrap items-center gap-2 rounded-lg bg-white/10 px-3 py-1.5 font-mono text-sm text-secondary-light">
+              {report.derivation}
+              <span className="font-body text-xs text-white/60">survival-adjusted</span>
+            </p>
+          </div>
+        </RevealItem>
+      </RevealGroup>
+
+      {/* Ecological equivalence disclaimer: non-dismissible, per PRD §8 and design.md */}
+      <Reveal immediate delay={1}>
         <AssumptionBadge variant="block">
           This planting number is a planning estimate. It does not mean these
           trees are immediately ecologically equivalent to the mature trees
           removed.
         </AssumptionBadge>
-      </div>
+      </Reveal>
 
       {/* ── Restoration Horizon ── */}
-      <div className="bg-white rounded-xl border border-earth/15 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <Clock className="w-4 h-4 text-earth" />
-          <h3 className="text-sm font-medium text-charcoal/70">
-            Suggested Restoration Horizon
-          </h3>
+      <Reveal as="section" className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-7">
+        <div className="mb-2 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand text-earth" aria-hidden="true">
+            <Clock className="h-4 w-4" />
+          </span>
+          <h3 className="font-body text-sm font-medium text-charcoal/70">Suggested Restoration Horizon</h3>
         </div>
-        <p className="text-charcoal leading-relaxed">{report.restorationHorizon}</p>
-        <p className="text-xs text-charcoal/50 mt-2">
+        <p className="mb-8 leading-relaxed text-charcoal">{report.restorationHorizon}</p>
+        <GrowthTimeline />
+        <p className="mt-8 text-xs text-charcoal/55">
           Actual recovery depends on species, site conditions, survival, growth,
           and ecosystem characteristics.
         </p>
-      </div>
+      </Reveal>
 
       {/* ── Location Considerations ── */}
-      <div className="bg-white rounded-xl border border-earth/15 shadow-sm p-5">
-        <h3 className="text-sm font-semibold text-charcoal/70 mb-3">
-          Location Considerations
-        </h3>
+      <Reveal as="section" className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-6">
+        <div className="mb-4 flex items-center gap-2.5">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mist text-primary" aria-hidden="true">
+            <MapPin className="h-4 w-4" />
+          </span>
+          <h3 className="font-body text-sm font-semibold text-charcoal/70">Location Considerations</h3>
+        </div>
         {locationUnsupported ? (
-          <p className="text-sm text-charcoal/60 italic">
+          <p className="text-sm italic text-charcoal/60">
             Location-specific recommendations are unavailable for this input.
           </p>
         ) : locationConsiderations && locationConsiderations.length > 0 ? (
-          <ul className="space-y-2">
+          <RevealGroup as="ul" stagger={0.1} className="grid gap-3 md:grid-cols-3">
             {locationConsiderations.map((item, i) => (
-              <li
+              <RevealItem
+                as="li"
                 key={i}
-                className="flex items-start gap-2 text-sm text-charcoal/70"
+                className="flex items-start gap-2.5 rounded-xl bg-mist/60 p-4 text-sm leading-relaxed text-charcoal/75"
               >
-                <span className="text-secondary mt-0.5">•</span>
+                <Sprout className="mt-0.5 h-4 w-4 shrink-0 text-primary-light" aria-hidden="true" />
                 {item}
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </RevealGroup>
         ) : (
-          <p className="text-sm text-charcoal/50">
+          <p className="text-sm text-charcoal/55">
             Location considerations will be available after analysis.
           </p>
         )}
-      </div>
+      </Reveal>
     </div>
+  );
+}
+
+function Operator({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <RevealItem className="flex items-center justify-center">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/15 bg-white text-primary-light shadow-soft">
+        {icon}
+        <span className="sr-only">{label}</span>
+      </span>
+    </RevealItem>
   );
 }

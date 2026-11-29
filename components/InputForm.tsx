@@ -1,19 +1,25 @@
 /**
- * InputForm — Screen 1 form component
- * design.md §4 Screen 1, §5: Controlled form, client-side validation matching FR-01
- * 
+ * InputForm: Screen 1 form component
+ * design.md §4 Screen 1, §5: controlled form, client-side validation matching FR-01
+ *
  * Fields: State*, District*, Area Type, Tree Count*, Age*, Diameter*, Tree Type
  * (* = required per FR-01)
- * 
+ *
+ * UI redesign: two grouped section cards ("Location", "Tree information")
+ * with icon headers, a segmented radio control for area type, unit suffixes
+ * inside the inputs, a required-fields progress meter, and animated inline
+ * validation messages. Validation still uses the shared Zod schema in
+ * lib/validation/input-schema.ts and its exact error strings.
+ *
  * Inline validation on blur, not just on submit.
  * "Unknown / Mixed" tree type must not block submission.
- * "Analyze Impact" button disabled until required fields are valid.
  */
 
 "use client";
 
-import { useState, useCallback } from "react";
-import { TreesIcon, MapPin, Leaf } from "lucide-react";
+import { useState, useCallback, useId } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown } from "lucide-react";
 import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
 import type { TreeInput } from "@/lib/types";
@@ -46,10 +52,20 @@ const INITIAL_STATE: FormState = {
   treeType: "unknown_mixed",
 };
 
+const REQUIRED_FIELDS: (keyof FormState)[] = ["state", "district", "treeCount", "averageAge", "averageDiameter"];
+
+const AREA_ICONS = {
+  urban: Building2,
+  rural: Wheat,
+  mixed: Blend,
+} as const;
+
 export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
   const [form, setForm] = useState<FormState>(INITIAL_STATE);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
+  const prefersReducedMotion = useReducedMotion();
+  const areaLabelId = useId();
 
   const updateField = useCallback((field: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -109,43 +125,54 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
     [form, onSubmit]
   );
 
+  const fieldError = (field: keyof FormState) => (touched[field] ? errors[field] : undefined);
+  const filledCount = REQUIRED_FIELDS.filter((f) => form[f].trim() !== "").length;
+  const progress = filledCount / REQUIRED_FIELDS.length;
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-8">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      {/* ── Required-field progress ── */}
+      <div className="flex items-center gap-3" aria-live="polite">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
+          <motion.div
+            className="h-full origin-left rounded-full bg-linear-to-r from-secondary to-primary-light"
+            initial={false}
+            animate={{ scaleX: progress }}
+            transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 24 }}
+          />
+        </div>
+        <span className="shrink-0 text-xs font-medium text-charcoal/55">
+          {filledCount} of {REQUIRED_FIELDS.length} required fields
+        </span>
+      </div>
+
       {/* ── Location Section ── */}
-      <fieldset>
-        <legend className="flex items-center gap-2 text-sm font-semibold text-primary uppercase tracking-wider mb-4">
-          <MapPin className="w-4 h-4" />
-          Location
-        </legend>
-        <div className="space-y-4">
+      <fieldset className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-6">
+        <SectionLegend icon={<MapPin className="h-4 w-4" />} title="Location" hint="Where are the trees?" />
+        <div className="clear-both grid gap-5 sm:grid-cols-2">
           {/* State */}
-          <FormField
-            id="state"
-            label="State"
-            required
-            error={touched.state ? errors.state : undefined}
-          >
-            <select
-              id="state"
-              value={form.state}
-              onChange={(e) => updateField("state", e.target.value)}
-              onBlur={() => handleBlur("state")}
-              className={selectClasses(touched.state ? errors.state : undefined)}
-            >
-              <option value="">Select a state</option>
-              {INDIAN_STATES.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </select>
+          <FormField id="state" label="State" required error={fieldError("state")}>
+            <div className="relative">
+              <select
+                id="state"
+                value={form.state}
+                onChange={(e) => updateField("state", e.target.value)}
+                onBlur={() => handleBlur("state")}
+                aria-invalid={Boolean(fieldError("state"))}
+                aria-describedby={fieldError("state") ? "state-error" : undefined}
+                className={controlClasses(fieldError("state"), "pr-10 appearance-none cursor-pointer")}
+              >
+                <option value="">Select a state</option>
+                {INDIAN_STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40" aria-hidden="true" />
+            </div>
           </FormField>
 
           {/* District */}
-          <FormField
-            id="district"
-            label="District / Location"
-            required
-            error={touched.district ? errors.district : undefined}
-          >
+          <FormField id="district" label="District / Location" required error={fieldError("district")}>
             <input
               id="district"
               type="text"
@@ -153,156 +180,207 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
               value={form.district}
               onChange={(e) => updateField("district", e.target.value)}
               onBlur={() => handleBlur("district")}
-              className={inputClasses(touched.district ? errors.district : undefined)}
+              aria-invalid={Boolean(fieldError("district"))}
+              aria-describedby={fieldError("district") ? "district-error" : undefined}
+              className={controlClasses(fieldError("district"))}
             />
           </FormField>
 
-          {/* Area Type — from design.md Screen 1 wireframe */}
-          <FormField
-            id="areaType"
-            label="Area Type"
-          >
-            <div className="flex gap-2">
-              {AREA_TYPES.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => updateField("areaType", type)}
-                  className={`
-                    flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-all border
-                    ${form.areaType === type
-                      ? "bg-primary text-white border-primary"
-                      : "bg-white text-charcoal/60 border-earth/20 hover:border-primary/30 hover:text-primary"
-                    }
-                  `}
-                >
-                  {AREA_TYPE_LABELS[type]}
-                </button>
-              ))}
+          {/* Area Type: segmented radio control (design.md Screen 1 wireframe) */}
+          <div className="sm:col-span-2">
+            <span id={areaLabelId} className="mb-1.5 block text-sm font-medium text-charcoal/80">
+              Area Type
+            </span>
+            <div
+              role="radiogroup"
+              aria-labelledby={areaLabelId}
+              className="grid grid-cols-3 gap-1 rounded-xl border border-earth/15 bg-sand/60 p-1"
+            >
+              {AREA_TYPES.map((type) => {
+                const selected = form.areaType === type;
+                const Icon = AREA_ICONS[type];
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => updateField("areaType", type)}
+                    className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-medium transition-colors ${
+                      selected ? "text-white" : "text-charcoal/65 hover:text-primary"
+                    }`}
+                  >
+                    {selected && (
+                      <motion.span
+                        layoutId="area-type-pill"
+                        className="absolute inset-0 rounded-lg bg-primary shadow-soft"
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 32 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative h-4 w-4" aria-hidden="true" />
+                    <span className="relative">{AREA_TYPE_LABELS[type]}</span>
+                  </button>
+                );
+              })}
             </div>
-          </FormField>
+          </div>
         </div>
       </fieldset>
 
       {/* ── Tree Information Section ── */}
-      <fieldset>
-        <legend className="flex items-center gap-2 text-sm font-semibold text-primary uppercase tracking-wider mb-4">
-          <TreesIcon className="w-4 h-4" />
-          Tree Information
-        </legend>
-        <div className="space-y-4">
+      <fieldset className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-6">
+        <SectionLegend icon={<TreesIcon className="h-4 w-4" />} title="Tree information" hint="Averages are fine" />
+        <div className="clear-both grid gap-5 sm:grid-cols-2">
           {/* Number of trees */}
-          <FormField
-            id="treeCount"
-            label="Number of Trees"
-            required
-            error={touched.treeCount ? errors.treeCount : undefined}
-          >
-            <input
-              id="treeCount"
-              type="number"
-              placeholder="e.g. 500"
-              min={1}
-              value={form.treeCount}
-              onChange={(e) => updateField("treeCount", e.target.value)}
-              onBlur={() => handleBlur("treeCount")}
-              className={inputClasses(touched.treeCount ? errors.treeCount : undefined)}
-            />
+          <FormField id="treeCount" label="Number of Trees" required error={fieldError("treeCount")}>
+            <SuffixInput suffix="trees">
+              <input
+                id="treeCount"
+                type="number"
+                inputMode="numeric"
+                placeholder="e.g. 500"
+                min={1}
+                value={form.treeCount}
+                onChange={(e) => updateField("treeCount", e.target.value)}
+                onBlur={() => handleBlur("treeCount")}
+                aria-invalid={Boolean(fieldError("treeCount"))}
+                aria-describedby={fieldError("treeCount") ? "treeCount-error" : undefined}
+                className={controlClasses(fieldError("treeCount"), "pr-16 metric-value font-normal")}
+              />
+            </SuffixInput>
           </FormField>
 
           {/* Average tree age */}
-          <FormField
-            id="averageAge"
-            label="Average Tree Age"
-            required
-            suffix="years"
-            error={touched.averageAge ? errors.averageAge : undefined}
-          >
-            <input
-              id="averageAge"
-              type="number"
-              placeholder="e.g. 25"
-              min={0}
-              value={form.averageAge}
-              onChange={(e) => updateField("averageAge", e.target.value)}
-              onBlur={() => handleBlur("averageAge")}
-              className={inputClasses(touched.averageAge ? errors.averageAge : undefined)}
-            />
+          <FormField id="averageAge" label="Average Tree Age" required error={fieldError("averageAge")}>
+            <SuffixInput suffix="years">
+              <input
+                id="averageAge"
+                type="number"
+                inputMode="decimal"
+                placeholder="e.g. 25"
+                min={0}
+                value={form.averageAge}
+                onChange={(e) => updateField("averageAge", e.target.value)}
+                onBlur={() => handleBlur("averageAge")}
+                aria-invalid={Boolean(fieldError("averageAge"))}
+                aria-describedby={fieldError("averageAge") ? "averageAge-error" : undefined}
+                className={controlClasses(fieldError("averageAge"), "pr-16 metric-value font-normal")}
+              />
+            </SuffixInput>
           </FormField>
 
           {/* Average trunk diameter */}
-          <FormField
-            id="averageDiameter"
-            label="Average Trunk Diameter (DBH)"
-            required
-            suffix="cm"
-            error={touched.averageDiameter ? errors.averageDiameter : undefined}
-          >
-            <input
-              id="averageDiameter"
-              type="number"
-              placeholder="e.g. 35"
-              min={1}
-              value={form.averageDiameter}
-              onChange={(e) => updateField("averageDiameter", e.target.value)}
-              onBlur={() => handleBlur("averageDiameter")}
-              className={inputClasses(touched.averageDiameter ? errors.averageDiameter : undefined)}
-            />
+          <FormField id="averageDiameter" label="Average Trunk Diameter (DBH)" required error={fieldError("averageDiameter")}>
+            <SuffixInput suffix="cm">
+              <input
+                id="averageDiameter"
+                type="number"
+                inputMode="decimal"
+                placeholder="e.g. 35"
+                min={1}
+                value={form.averageDiameter}
+                onChange={(e) => updateField("averageDiameter", e.target.value)}
+                onBlur={() => handleBlur("averageDiameter")}
+                aria-invalid={Boolean(fieldError("averageDiameter"))}
+                aria-describedby={fieldError("averageDiameter") ? "averageDiameter-error" : undefined}
+                className={controlClasses(fieldError("averageDiameter"), "pr-12 metric-value font-normal")}
+              />
+            </SuffixInput>
           </FormField>
 
           {/* Tree type/category */}
-          <FormField
-            id="treeType"
-            label="Tree Type / Category"
-            error={touched.treeType ? errors.treeType : undefined}
-          >
-            <select
-              id="treeType"
-              value={form.treeType}
-              onChange={(e) => updateField("treeType", e.target.value)}
-              onBlur={() => handleBlur("treeType")}
-              className={selectClasses(touched.treeType ? errors.treeType : undefined)}
-            >
-              {TREE_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {TREE_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </select>
+          <FormField id="treeType" label="Tree Type / Category" error={fieldError("treeType")}>
+            <div className="relative">
+              <select
+                id="treeType"
+                value={form.treeType}
+                onChange={(e) => updateField("treeType", e.target.value)}
+                onBlur={() => handleBlur("treeType")}
+                aria-invalid={Boolean(fieldError("treeType"))}
+                aria-describedby={fieldError("treeType") ? "treeType-error" : undefined}
+                className={controlClasses(fieldError("treeType"), "pr-10 appearance-none cursor-pointer")}
+              >
+                {TREE_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {TREE_TYPE_LABELS[type]}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-charcoal/40" aria-hidden="true" />
+            </div>
           </FormField>
         </div>
+        <p className="mt-4 text-xs leading-relaxed text-charcoal/50">
+          Not sure of the species? Keep <span className="font-medium text-charcoal/70">Unknown / Mixed</span>.
+          A general estimate is applied and clearly labelled.
+        </p>
       </fieldset>
 
       {/* ── Submit Button ── */}
-      <button
+      <motion.button
         type="submit"
         disabled={isLoading}
-        className={`
-          w-full py-3.5 px-6 rounded-xl text-base font-semibold transition-all
-          flex items-center justify-center gap-2
-          ${isLoading
-            ? "bg-primary/50 text-white/70 cursor-not-allowed"
-            : "bg-primary text-white hover:bg-primary-light active:scale-[0.98] shadow-sm hover:shadow-md"
-          }
-        `}
+        aria-busy={isLoading}
+        whileHover={isLoading || prefersReducedMotion ? undefined : { y: -2 }}
+        whileTap={isLoading || prefersReducedMotion ? undefined : { scale: 0.98 }}
+        className={`group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-6 py-4 text-base font-semibold transition-colors ${
+          isLoading
+            ? "cursor-not-allowed bg-primary/60 text-white/80"
+            : "bg-primary text-white shadow-soft hover:bg-primary-light hover:shadow-lift"
+        }`}
       >
+        {/* Sheen */}
+        {!isLoading && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/15 opacity-0 transition-all duration-700 group-hover:left-full group-hover:opacity-100"
+          />
+        )}
         {isLoading ? (
           <>
-            <span className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true" />
             Analyzing...
           </>
         ) : (
           <>
-            <Leaf className="w-5 h-5" />
+            <Leaf className="h-5 w-5 transition-transform group-hover:rotate-12" aria-hidden="true" />
             Analyze Impact
           </>
         )}
-      </button>
+      </motion.button>
     </form>
   );
 }
 
 // ─── Sub-components ───
+
+function SectionLegend({ icon, title, hint }: { icon: React.ReactNode; title: string; hint: string }) {
+  return (
+    <legend className="float-left mb-5 w-full">
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mist text-primary" aria-hidden="true">
+            {icon}
+          </span>
+          <span className="font-heading text-lg font-semibold text-primary">{title}</span>
+        </span>
+        <span className="text-xs text-charcoal/45">{hint}</span>
+      </span>
+    </legend>
+  );
+}
+
+function SuffixInput({ suffix, children }: { suffix: string; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      {children}
+      <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-charcoal/45" aria-hidden="true">
+        {suffix}
+      </span>
+    </div>
+  );
+}
 
 interface FormFieldProps {
   id: string;
@@ -314,24 +392,39 @@ interface FormFieldProps {
 }
 
 function FormField({ id, label, required, suffix, error, children }: FormFieldProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <div>
       <label
         htmlFor={id}
-        className="block text-sm font-medium text-charcoal/80 mb-1.5"
+        className="mb-1.5 block text-sm font-medium text-charcoal/80"
       >
         {label}
-        {required && <span className="text-danger ml-0.5">*</span>}
+        {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
+        {required && <span className="sr-only"> (required)</span>}
         {suffix && (
-          <span className="text-charcoal/40 font-normal ml-1">({suffix})</span>
+          <span className="ml-1 font-normal text-charcoal/40">({suffix})</span>
         )}
       </label>
       {children}
-      {error && (
-        <p className="mt-1.5 text-xs text-danger flex items-center gap-1" role="alert">
-          {error}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {error && (
+          <motion.p
+            key={error}
+            id={`${id}-error`}
+            role="alert"
+            className="flex items-center gap-1.5 overflow-hidden text-xs text-danger"
+            initial={prefersReducedMotion ? false : { opacity: 0, height: 0, marginTop: 0, y: -4 }}
+            animate={{ opacity: 1, height: "auto", marginTop: 6, y: 0 }}
+            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, height: 0, marginTop: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.22 }}
+          >
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {error}
+          </motion.p>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -350,28 +443,11 @@ function parseFormToInput(form: FormState) {
   };
 }
 
-function inputClasses(error?: string) {
-  return `
-    w-full px-4 py-2.5 rounded-lg border text-sm transition-colors
-    bg-white text-charcoal placeholder:text-charcoal/30
-    focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:border-secondary
+function controlClasses(error?: string, extra = "") {
+  return `w-full rounded-xl border bg-bg/60 px-4 py-3 text-sm text-charcoal transition-all placeholder:text-charcoal/35
+    focus:bg-white focus:outline-none focus:ring-4
     ${error
-      ? "border-danger/50 focus:ring-danger/30 focus:border-danger"
-      : "border-earth/20 hover:border-earth/40"
-    }
-  `;
-}
-
-function selectClasses(error?: string) {
-  return `
-    w-full px-4 py-2.5 rounded-lg border text-sm transition-colors appearance-none
-    bg-white text-charcoal cursor-pointer
-    focus:outline-none focus:ring-2 focus:ring-secondary/50 focus:border-secondary
-    bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2322262B%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E')]
-    bg-no-repeat bg-[right_0.75rem_center] bg-[length:1rem]
-    ${error
-      ? "border-danger/50 focus:ring-danger/30 focus:border-danger"
-      : "border-earth/20 hover:border-earth/40"
-    }
-  `;
+      ? "border-danger/60 focus:border-danger focus:ring-danger/15"
+      : "border-earth/20 hover:border-earth/40 focus:border-secondary focus:ring-secondary/20"
+    } ${extra}`;
 }

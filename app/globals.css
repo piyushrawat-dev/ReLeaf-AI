@@ -19,6 +19,8 @@
 
   /* Derived */
   --color-amber-bg: #FDF6E3;
+  /* Darker amber for text/icons on light surfaces (WCAG AA ≈ 5:1 on amber-bg) */
+  --color-amber-ink: #8A6212;
   --color-primary-light: #2D6A4F;
   --color-secondary-light: #B7E4C7;
 
@@ -53,6 +55,7 @@
   --color-earth: var(--color-earth);
   --color-amber: var(--color-amber);
   --color-amber-bg: var(--color-amber-bg);
+  --color-amber-ink: var(--color-amber-ink);
   --color-danger: var(--color-danger);
   --color-forest-deep: var(--color-forest-deep);
   --color-forest-night: var(--color-forest-night);
