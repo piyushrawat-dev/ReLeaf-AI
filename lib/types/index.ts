@@ -23,6 +23,7 @@ export type {
   AIRestorationSummary,
   AIExplanation,
   AIExplanationResult,
+  AIExplanationSource,
 } from "./ai-explanation";
 
 export type {

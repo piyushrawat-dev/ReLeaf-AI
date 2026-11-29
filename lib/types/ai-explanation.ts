@@ -25,9 +25,14 @@ export interface AIExplanation {
   limitations: string[];
 }
 
+/** Where an explanation came from; "fallback" means the static fallback */
+export type AIExplanationSource = "mock" | "granite" | "watsonx" | "fallback";
+
 /** Wrapper for AI response with status metadata */
 export interface AIExplanationResult {
   success: boolean;
   explanation: AIExplanation | null;
   error?: string;
+  /** Provider that produced the explanation, or "fallback" */
+  source?: AIExplanationSource;
 }

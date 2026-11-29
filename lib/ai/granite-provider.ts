@@ -1,0 +1,140 @@
+/**
+ * IBM Granite providers: architecture.md §6.3, §8.
+ *
+ * The only file in the codebase that makes vendor HTTP calls.
+ *
+ * - WatsonxProvider (AI_PROVIDER=watsonx): IBM watsonx.ai text chat API.
+ *   API reference: https://cloud.ibm.com/apidocs/watsonx-ai (POST /ml/v1/text/chat,
+ *   body { model_id, project_id | space_id, messages, max_completion_tokens,
+ *   temperature, response_format }, response choices[0].message.content).
+ *   Auth: IBM Cloud IAM token exchange,
+ *   https://cloud.ibm.com/docs/account?topic=account-iamtoken_from_apikey
+ * - GraniteProvider (AI_PROVIDER=granite): any OpenAI-compatible
+ *   chat-completions endpoint serving a Granite model (for example Ollama or
+ *   a hosted gateway).
+ *
+ * Errors are thrown with descriptive messages and are caught by
+ * lib/ai/explain.ts, which returns the static fallback. The API key is never
+ * logged or included in an error message.
+ */
+
+import type { AIProvider } from "./provider";
+
+type Env = Record<string, string | undefined>;
+
+export const REQUEST_TIMEOUT_MS = 20_000;
+export const IAM_TOKEN_URL = "https://iam.cloud.ibm.com/identity/token";
+export const WATSONX_API_VERSION = "2025-02-11";
+export const DEFAULT_WATSONX_MODEL = "ibm/granite-3-3-8b-instruct";
+export const DEFAULT_GRANITE_MODEL = "granite3.3:8b";
+
+const MAX_COMPLETION_TOKENS = 1200;
+const TEMPERATURE = 0.2;
+
+function required(env: Env, key: string, provider: string): string {
+  const value = env[key]?.trim();
+  if (!value) throw new Error(`${key} is required when AI_PROVIDER=${provider}.`);
+  return value;
+}
+
+const trimSlash = (url: string) => url.replace(/\/+$/, "");
+
+function messages(systemPrompt: string, userPayload: object) {
+  return [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: JSON.stringify(userPayload) },
+  ];
+}
+
+async function postJson(url: string, headers: Record<string, string>, body: unknown) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json", ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`AI request failed with HTTP ${res.status}.`);
+  return res.json();
+}
+
+function contentOf(data: unknown): string {
+  const content = (data as { choices?: { message?: { content?: unknown } }[] })
+    ?.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || content.trim() === "") {
+    throw new Error("AI response did not contain message content.");
+  }
+  return content;
+}
+
+export class WatsonxProvider implements AIProvider {
+  readonly name = "watsonx" as const;
+  constructor(private readonly env: Env = process.env) {}
+
+  /** Exchanges the IBM Cloud API key for a short-lived IAM bearer token. */
+  private async iamToken(apiKey: string): Promise<string> {
+    const res = await fetch(IAM_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams({
+        grant_type: "urn:ibm:params:oauth:grant-type:apikey",
+        apikey: apiKey,
+      }).toString(),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!res.ok) throw new Error(`IBM Cloud IAM token request failed with HTTP ${res.status}.`);
+    const data = (await res.json()) as { access_token?: unknown };
+    if (typeof data.access_token !== "string" || !data.access_token) {
+      throw new Error("IBM Cloud IAM response did not contain an access token.");
+    }
+    return data.access_token;
+  }
+
+  async generate(systemPrompt: string, userPayload: object): Promise<string> {
+    const apiKey = required(this.env, "AI_API_KEY", "watsonx");
+    const endpoint = trimSlash(required(this.env, "AI_ENDPOINT", "watsonx"));
+    const projectId = required(this.env, "AI_PROJECT_ID", "watsonx");
+    const modelId = this.env.AI_MODEL_ID?.trim() || DEFAULT_WATSONX_MODEL;
+
+    const token = await this.iamToken(apiKey);
+    const data = await postJson(
+      `${endpoint}/ml/v1/text/chat?version=${WATSONX_API_VERSION}`,
+      { Authorization: `Bearer ${token}` },
+      {
+        model_id: modelId,
+        project_id: projectId,
+        messages: messages(systemPrompt, userPayload),
+        max_completion_tokens: MAX_COMPLETION_TOKENS,
+        temperature: TEMPERATURE,
+        response_format: { type: "json_object" },
+      },
+    );
+    return contentOf(data);
+  }
+}
+
+export class GraniteProvider implements AIProvider {
+  readonly name = "granite" as const;
+  constructor(private readonly env: Env = process.env) {}
+
+  async generate(systemPrompt: string, userPayload: object): Promise<string> {
+    const endpoint = trimSlash(required(this.env, "AI_ENDPOINT", "granite"));
+    const apiKey = this.env.AI_API_KEY?.trim();
+    const modelId = this.env.AI_MODEL_ID?.trim() || DEFAULT_GRANITE_MODEL;
+
+    const data = await postJson(
+      `${endpoint}/chat/completions`,
+      apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+      {
+        model: modelId,
+        messages: messages(systemPrompt, userPayload),
+        max_tokens: MAX_COMPLETION_TOKENS,
+        temperature: TEMPERATURE,
+        response_format: { type: "json_object" },
+      },
+    );
+    return contentOf(data);
+  }
+}
