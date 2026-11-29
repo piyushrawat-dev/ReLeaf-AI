@@ -432,13 +432,14 @@ body {
   background-size: 100% 1px;
 }
 
-/* Marquee track: render the item list twice inside; pauses on hover */
+/* Marquee track: render the item list twice inside; pauses on hover or via
+   the Pause toggle (.marquee-paused) */
 .marquee-track {
   animation: var(--animate-marquee);
 }
 
 .marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
+.marquee-paused .marquee-track {
   animation-play-state: paused;
 }
 

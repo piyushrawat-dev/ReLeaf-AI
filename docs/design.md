@@ -180,7 +180,7 @@ A Server Component (`app/page.tsx`) composing client sections from `components/h
 | `InputForm` | `/analyze` | Controlled form, shared Zod schema, props `onSubmit`, `isLoading`, `onValuesChange`; "Fill example scenario" (`DEMO_FORM_VALUES`) |
 | `ScenarioPreview` | `/analyze` | Live restatement of the form values; no calculation |
 | `CalculatingOverlay` | `/analyze` | Visual pipeline stages while the request runs |
-| `MetricCard` | `/impact` | `label`, `value`, `unit`, `confidenceNote`, `formulaTooltip`, `icon`, optional `badge`, `emphasis`, `magnitude`, `children` |
+| `MetricCard` | `/impact` | `label`, `value`, `unit`, `confidenceNote`, `formulaTooltip`, `icon`, optional `badge`, `emphasis`, `children` |
 | `PlantingGrid` | `/restoration`, Home | Capped dot grid with legend (`plantingGridScale`) |
 | `AssumptionBadge` | `/impact`, `/restoration`, Home | Amber pill or block (`variant="block"`), always visible |
 | `RestorationSummaryCard` | `/restoration` | Target, survival, requirement, derivation, callout, horizon, timeline, considerations |

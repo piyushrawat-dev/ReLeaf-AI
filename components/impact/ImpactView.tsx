@@ -11,8 +11,8 @@
  *
  * Showcase redesign: a dark hero band leads with the CO₂e total as a large
  * count-up (with the trees, carbon and annual loss beside it), scenario
- * chips stagger in, metric cards carry mini magnitude bars derived from the
- * report's own ratios, and CarbonFlow is an animated flow diagram. The
+ * chips stagger in, and CarbonFlow is an animated flow diagram. Hero figures
+ * use the same AnimatedNumber precision as the metric cards. The
  * warnings block and the canopy disclaimer stay static.
  */
 
@@ -44,14 +44,12 @@ function methodText(report: ImpactReport): string {
   return `${biomassEquation}${density}. Source: ${source}`;
 }
 
-const pct = (ratio: number) => `${(ratio * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}%`;
-
 /** Dark hero band: the CO₂e total as the lead figure. */
 function ImpactHero({ report }: { report: ImpactReport }) {
   const side = [
-    { label: "Trees removed", value: report.treeCount, unit: "trees", decimals: 0 },
-    { label: "Carbon stock", value: report.carbon.total_tonnes, unit: "t C", decimals: 1 },
-    { label: "Annual sequestration loss", value: report.sequestration.annualLossCO2e_tonnes, unit: "t CO₂e/yr", decimals: 2 },
+    { label: "Trees removed", value: report.treeCount, unit: "trees" },
+    { label: "Carbon stock", value: report.carbon.total_tonnes, unit: "t C" },
+    { label: "Annual sequestration loss", value: report.sequestration.annualLossCO2e_tonnes, unit: "t CO₂e/yr" },
   ];
   return (
     <section
@@ -76,7 +74,6 @@ function ImpactHero({ report }: { report: ImpactReport }) {
           <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
             <AnimatedNumber
               value={report.co2e.total_tonnes}
-              decimals={1}
               duration={2}
               srSuffix="tonnes CO₂e"
               className="metric-value text-5xl leading-none text-white sm:text-6xl md:text-7xl"
@@ -93,7 +90,7 @@ function ImpactHero({ report }: { report: ImpactReport }) {
             <li key={item.label} className="glass-dark rounded-2xl px-4 py-3">
               <p className="text-xs text-white/70">{item.label}</p>
               <p className="mt-0.5 flex items-baseline gap-1.5">
-                <AnimatedNumber value={item.value} decimals={item.decimals} srSuffix={item.unit} className="metric-value text-xl text-white" />
+                <AnimatedNumber value={item.value} srSuffix={item.unit} className="metric-value text-xl text-white" />
                 <span className="text-xs text-white/65" aria-hidden="true">{item.unit}</span>
               </p>
             </li>
@@ -166,10 +163,6 @@ export function ImpactView() {
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
                   icon={<Leaf className="h-5 w-5" />}
-                  magnitude={{
-                    ratio: report.carbon.carbonFraction,
-                    caption: `${pct(report.carbon.carbonFraction)} of ${fmt(report.biomass.total_tonnes)} t dry biomass`,
-                  }}
                 />
               </RevealItem>
 
@@ -192,10 +185,6 @@ export function ImpactView() {
                   confidenceNote="Estimated · Approximate"
                   formulaTooltip={sequestrationFormula(report)}
                   icon={<Wind className="h-5 w-5" />}
-                  magnitude={{
-                    ratio: report.sequestration.sequestrationFactor,
-                    caption: `Sequestration factor ${pct(report.sequestration.sequestrationFactor)} of the carbon stock per year`,
-                  }}
                 />
               </RevealItem>
             </RevealGroup>

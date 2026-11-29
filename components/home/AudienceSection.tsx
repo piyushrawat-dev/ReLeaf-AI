@@ -86,7 +86,7 @@ export function AudienceSection() {
                 className="group h-full rounded-3xl border border-earth/15 bg-bg p-6 shadow-soft transition-shadow hover:shadow-lift"
                 spotlightColor="rgba(116, 198, 157, 0.22)"
               >
-                <p className="metric-value text-xs text-charcoal/50">{String(i + 1).padStart(2, "0")}</p>
+                <p className="metric-value text-xs text-charcoal/65">{String(i + 1).padStart(2, "0")}</p>
                 <span
                   aria-hidden="true"
                   className="mt-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-mist text-primary transition-all duration-300 group-hover:scale-110 group-hover:bg-primary group-hover:text-white"

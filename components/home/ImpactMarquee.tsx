@@ -5,7 +5,7 @@
  *
  * Every figure comes from EXAMPLE_RESULT (computed by the calculation
  * engine) or a documented constant in lib/calculations/constants.ts; nothing
- * is typed in by hand. Marquee pauses on hover/focus and renders a static
+ * is typed in by hand. Marquee pauses on hover or via its Pause button and renders a static
  * wrapped list under prefers-reduced-motion.
  */
 

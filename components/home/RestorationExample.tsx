@@ -79,11 +79,11 @@ function Equation() {
               viewport={IN_VIEW}
               transition={tx(reduced, { delay: i * 0.15, duration: 0.8, ease: EASE_OUT })}
             >
-              <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${"strong" in t ? "text-secondary-light" : "text-charcoal/60"}`}>
+              <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${"strong" in t ? "text-secondary-light" : "text-charcoal/65"}`}>
                 {t.label}
               </p>
               <p className="metric-value mt-2 text-5xl md:text-6xl">{t.value}</p>
-              <p className={`mt-2 text-[0.65rem] uppercase tracking-[0.14em] ${"strong" in t ? "text-white/70" : "text-charcoal/60"}`}>
+              <p className={`mt-2 text-[0.65rem] uppercase tracking-[0.14em] ${"strong" in t ? "text-white/70" : "text-charcoal/65"}`}>
                 Estimated · {t.sub}
               </p>
             </motion.li>
@@ -158,7 +158,7 @@ function GrowthTimeline() {
               <span aria-hidden="true" className="relative z-[1] mt-2 h-3 w-3 rounded-full border-2 border-white bg-primary-light shadow-soft" />
               <p className="mt-3 font-heading text-base font-semibold text-primary">{stage.label}</p>
               <p className="metric-value text-xs text-charcoal/65">{stage.years}</p>
-              <p className="mt-1 text-xs leading-relaxed text-charcoal/60">{stage.body}</p>
+              <p className="mt-1 text-xs leading-relaxed text-charcoal/65">{stage.body}</p>
             </li>
           ))}
         </ol>

@@ -73,7 +73,7 @@ export function ScenarioPreview({ values }: { values: InputFormValues }) {
 
         <p className="mt-4 flex items-start gap-2 font-heading text-lg leading-snug text-primary">
           <MapPin className="mt-1 h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
-          <span className={location ? "" : "text-charcoal/50"}>{location || "Location not set yet"}</span>
+          <span className={location ? "" : "text-charcoal/65"}>{location || "Location not set yet"}</span>
         </p>
 
         {/* Tree count visual */}
@@ -109,8 +109,8 @@ export function ScenarioPreview({ values }: { values: InputFormValues }) {
         <dl className="mt-4 grid grid-cols-2 gap-2">
           {rows.map((row) => (
             <div key={row.label} className="rounded-xl bg-white/70 px-3 py-2.5">
-              <dt className="text-[0.7rem] font-medium uppercase tracking-wider text-charcoal/60">{row.label}</dt>
-              <dd className={`mt-0.5 text-sm font-medium ${row.value === "Not set" ? "text-charcoal/50" : "text-charcoal"}`}>
+              <dt className="text-[0.7rem] font-medium uppercase tracking-wider text-charcoal/65">{row.label}</dt>
+              <dd className={`mt-0.5 text-sm font-medium ${row.value === "Not set" ? "text-charcoal/65" : "text-charcoal"}`}>
                 {row.value}
               </dd>
             </div>

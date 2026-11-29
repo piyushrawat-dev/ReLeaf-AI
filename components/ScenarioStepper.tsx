@@ -106,6 +106,17 @@ function HomeHeader() {
               {link.label}
             </Link>
           ))}
+          {/* Phones: the text links above are hidden, so keep Responsible AI reachable as an icon */}
+          <Link
+            href="/responsible-ai"
+            aria-label="Responsible AI"
+            title="Responsible AI"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors sm:hidden ${
+              scrolled ? "text-charcoal/75 hover:bg-mist hover:text-primary" : "text-white/80 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Shield className="h-4.5 w-4.5" aria-hidden="true" />
+          </Link>
           <Magnetic strength={0.25}>
             <Link
               href="/analyze"

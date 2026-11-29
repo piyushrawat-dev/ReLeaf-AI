@@ -76,7 +76,7 @@ export function PrincipleSection() {
                 </p>
                 <p className="text-2xl text-primary">
                   <AnimatedNumber value={CO2E_TONNES} decimals={1} className="metric-value" srSuffix="tonnes" />{" "}
-                  <span className="text-sm text-charcoal/60" aria-hidden="true">t</span>
+                  <span className="text-sm text-charcoal/65" aria-hidden="true">t</span>
                 </p>
                 <p className="metric-value mt-1 text-[0.7rem] text-primary-light">
                   carbon × 44/12 · carbon = biomass × {impact.carbon.carbonFraction}

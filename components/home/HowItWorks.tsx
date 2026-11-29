@@ -104,7 +104,7 @@ function InputsVisual() {
           {...rise(i, reduced)}
           className={`rounded-xl border border-earth/15 bg-white px-3 py-2.5 ${i === 3 ? "col-span-2" : ""}`}
         >
-          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-charcoal/55">{f.label}</p>
+          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-charcoal/65">{f.label}</p>
           <p className={`mt-0.5 text-sm text-primary ${f.mono ? "metric-value" : "font-semibold"}`}>
             {f.value}
             {i === fields.length - 1 && (
@@ -142,11 +142,11 @@ function CalculatorVisual() {
           </span>
           <span className="text-sm text-primary">
             <AnimatedNumber value={r.value} decimals={1} className="metric-value" />{" "}
-            <span className="text-xs text-charcoal/55">{r.unit}</span>
+            <span className="text-xs text-charcoal/65">{r.unit}</span>
           </span>
         </motion.li>
       ))}
-      <motion.li {...rise(rows.length, reduced)} className="pt-1 text-center text-[0.65rem] uppercase tracking-[0.14em] text-charcoal/55">
+      <motion.li {...rise(rows.length, reduced)} className="pt-1 text-center text-[0.65rem] uppercase tracking-[0.14em] text-charcoal/65">
         Estimated · deterministic formulas
       </motion.li>
     </ul>
@@ -185,7 +185,7 @@ function PlanVisual() {
               }`}
             >
               <p className="metric-value text-xl sm:text-3xl">{t.value}</p>
-              <p className={`mt-1 text-[0.6rem] uppercase tracking-[0.14em] ${t.strong ? "text-secondary-light" : "text-charcoal/55"}`}>
+              <p className={`mt-1 text-[0.6rem] uppercase tracking-[0.14em] ${t.strong ? "text-secondary-light" : "text-charcoal/65"}`}>
                 {t.label}
               </p>
             </motion.div>
@@ -205,7 +205,7 @@ function PlanVisual() {
           </motion.span>
         ))}
       </div>
-      <p className="mt-3 text-center text-[0.65rem] uppercase tracking-[0.14em] text-charcoal/55">
+      <p className="mt-3 text-center text-[0.65rem] uppercase tracking-[0.14em] text-charcoal/65">
         Extra saplings cover expected losses
       </p>
     </div>
@@ -251,7 +251,7 @@ function VisualFrame({ index, children }: { index: number; children: ReactNode }
         <span className="h-2.5 w-2.5 rounded-full bg-earth/30" />
         <span className="h-2.5 w-2.5 rounded-full bg-amber/40" />
         <span className="h-2.5 w-2.5 rounded-full bg-secondary/60" />
-        <span className="ml-3 text-xs font-semibold text-charcoal/60">
+        <span className="ml-3 text-xs font-semibold text-charcoal/65">
           Step {index + 1} · {VISUAL_TITLES[index]}
         </span>
       </div>

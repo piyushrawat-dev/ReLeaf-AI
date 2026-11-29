@@ -1,7 +1,7 @@
 /**
  * Showcase UI helpers (design.md §4, §7): planting grid dot capping, the
  * Scenario preview count parser, SplitText's screen-reader copy and the
- * PageHeader step eyebrow. Rendered to static markup in Node; no DOM needed.
+ * PageHeader step eyebrow and the Marquee pause control. Rendered to static markup in Node; no DOM needed.
  */
 
 import { createElement } from "react";
@@ -12,6 +12,7 @@ import { PlantingGrid } from "@/components/restoration/PlantingGrid";
 import { previewCount } from "@/components/analyze/ScenarioPreview";
 import { SplitText } from "@/components/motion/SplitText";
 import { PageHeader } from "@/components/motion/PageHeader";
+import { Marquee } from "@/components/motion/Marquee";
 
 describe("plantingGridScale", () => {
   it("uses 1 dot = 5 trees for the PRD example (625 to plant, 500 target)", () => {
@@ -72,5 +73,13 @@ describe("PageHeader", () => {
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toContain("Step 3 of 5 · Restoration");
     expect(html).toContain('<span class="sr-only">Restoration Plan</span>');
+  });
+});
+
+describe("Marquee", () => {
+  it("renders a keyboard-reachable pause toggle (WCAG 2.2.2) and announces items once", () => {
+    const html = renderToStaticMarkup(createElement(Marquee, { items: ["A", "B"], label: "Facts" }));
+    expect(html).toMatch(/<button[^>]*type="button"[^>]*aria-pressed="false"[^>]*aria-label="Pause scrolling band"/);
+    expect(html.match(/aria-label="Facts"/g)).toHaveLength(1);
   });
 });
