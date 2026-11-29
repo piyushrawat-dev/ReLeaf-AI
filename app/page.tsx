@@ -1,32 +1,31 @@
 /**
- * Home page (temporary placeholder)
- * The input form moved to /analyze. FEAT-002 replaces this file with the
- * fully animated Home page explaining what ReLeaf AI does.
+ * Home page: explains what ReLeaf AI does, fully animated.
+ * PRD §1-§3 (summary, problem, goals), §6 (users), §11-§12 (calculation and
+ * restoration models), §21 (Responsible AI). design.md §2 and §7.
  *
- * The Home header variant is a fixed transparent overlay with light text,
- * so this page starts with a dark forest section padded below the header.
+ * Server Component composing client sections from components/home/.
+ * The Home header is a fixed transparent overlay, so the page opens with
+ * the dark Hero (padded below the header). Single h1 lives in Hero.
  */
 
-import Link from "next/link";
+import { Hero } from "@/components/home/Hero";
+import { HowItWorks } from "@/components/home/HowItWorks";
+import { CalculationPipeline } from "@/components/home/CalculationPipeline";
+import { RestorationExample } from "@/components/home/RestorationExample";
+import { PrincipleSection } from "@/components/home/PrincipleSection";
+import { AudienceSection } from "@/components/home/AudienceSection";
+import { FinalCTA } from "@/components/home/FinalCTA";
 
 export default function HomePage() {
   return (
-    <main className="flex-1 flex flex-col">
-      <section className="bg-forest-gradient flex flex-1 flex-col items-center justify-center px-4 pb-20 pt-32 text-center">
-        <h1 className="mb-3 text-4xl leading-tight text-white md:text-5xl">
-          ReLeaf AI
-        </h1>
-        <p className="mb-8 text-lg text-white/70">
-          Measure the impact. Plan the restoration.
-        </p>
-        <Link
-          href="/analyze"
-          className="inline-flex items-center gap-2 rounded-xl bg-secondary px-6 py-3 font-semibold text-forest-deep shadow-sm transition-colors hover:bg-secondary-light"
-        >
-          Start analysis
-          <span aria-hidden="true">→</span>
-        </Link>
-      </section>
+    <main className="flex flex-1 flex-col">
+      <Hero />
+      <HowItWorks />
+      <CalculationPipeline />
+      <RestorationExample />
+      <PrincipleSection />
+      <AudienceSection />
+      <FinalCTA />
     </main>
   );
 }
