@@ -466,14 +466,24 @@ function FormField({ id, label, required, suffix, error, children }: FormFieldPr
 
 // ─── Helpers ───
 
+/**
+ * Blank (or whitespace-only) numeric fields become undefined so the schema
+ * reports them as missing (PRD §18). Number("") and Number(" ") are 0, which
+ * would otherwise let an empty age pass silently.
+ */
+function parseNumberField(value: string): number | undefined {
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : Number(trimmed);
+}
+
 function parseFormToInput(form: FormState) {
   return {
     state: form.state,
     district: form.district,
     areaType: form.areaType || "urban",
-    treeCount: form.treeCount ? Number(form.treeCount) : undefined,
-    averageAge: form.averageAge ? Number(form.averageAge) : undefined,
-    averageDiameter: form.averageDiameter ? Number(form.averageDiameter) : undefined,
+    treeCount: parseNumberField(form.treeCount),
+    averageAge: parseNumberField(form.averageAge),
+    averageDiameter: parseNumberField(form.averageDiameter),
     treeType: form.treeType || "unknown_mixed",
   };
 }

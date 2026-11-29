@@ -29,10 +29,14 @@ export interface CO2eResult {
 }
 
 export interface SequestrationResult {
-  /** Estimated annual carbon sequestration loss in kg/year */
+  /** Estimated annual sequestration loss in kg of carbon (C) per year */
   annualLoss_kg: number;
-  /** Estimated annual carbon sequestration loss in tonnes/year */
+  /** Estimated annual sequestration loss in tonnes of carbon (C) per year */
   annualLoss_tonnes: number;
+  /** Estimated annual sequestration loss in kg CO₂e per year (carbon × 44/12) */
+  annualLossCO2e_kg: number;
+  /** Estimated annual sequestration loss in tonnes CO₂e per year (carbon × 44/12) */
+  annualLossCO2e_tonnes: number;
   /** Sequestration factor used (documented assumption) */
   sequestrationFactor: number;
 }
@@ -48,6 +52,16 @@ export interface CanopyResult {
   isLowConfidence: boolean;
 }
 
+/** Biomass method metadata shown for transparency (PRD §11.1) */
+export interface BiomassMethod {
+  /** Equation used, e.g. "AGB = ρ × exp(-1.499 + 2.148 ln D + ...)" */
+  biomassEquation: string;
+  /** Wood density in g/cm³, or null when the equation does not use one */
+  woodDensity: number | null;
+  /** Citation for the equation */
+  source: string;
+}
+
 /** Complete impact report from the calculation engine */
 export interface ImpactReport {
   /** Input parameters used for this calculation */
@@ -57,4 +71,6 @@ export interface ImpactReport {
   co2e: CO2eResult;
   sequestration: SequestrationResult;
   canopy: CanopyResult;
+  /** Biomass method used for this tree type */
+  method: BiomassMethod;
 }

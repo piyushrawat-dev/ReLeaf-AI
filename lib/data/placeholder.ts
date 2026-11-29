@@ -47,6 +47,8 @@ export const PLACEHOLDER_IMPACT: ImpactReport = {
   sequestration: {
     annualLoss_kg: 8_200,
     annualLoss_tonnes: 8.2,
+    annualLossCO2e_kg: 30_067,
+    annualLossCO2e_tonnes: 30.07,
     sequestrationFactor: 0.0334,
   },
   canopy: {
@@ -54,6 +56,11 @@ export const PLACEHOLDER_IMPACT: ImpactReport = {
     total_m2: 25_000,
     total_hectares: 2.5,
     isLowConfidence: true,
+  },
+  method: {
+    biomassEquation: "AGB = ρ × exp(-1.499 + 2.148 ln D + 0.207 (ln D)² - 0.0281 (ln D)³)",
+    woodDensity: 0.65,
+    source: "Chave et al. 2005, Oecologia 145:87-99 (moist forest, no height)",
   },
 };
 
@@ -67,17 +74,10 @@ export const PLACEHOLDER_RESTORATION: RestorationReport = {
 };
 
 /**
- * Illustrative restoration stages, shared by the Restoration screen timeline
- * and the Home restoration example so both show the same schedule. The bands
- * match the ~5–10 year horizon in PLACEHOLDER_RESTORATION.restorationHorizon;
- * phase 2 should derive them from the restoration model output.
+ * Restoration stages now live with the calculation engine constants; this
+ * re-export keeps existing UI imports working.
  */
-export const RESTORATION_STAGES = [
-  { when: "Year 0", title: "Planting", body: "Site preparation and planting of saplings." },
-  { when: "Years 1–3", title: "Establishment", body: "Watering, protection and survival monitoring." },
-  { when: "Years 3–5", title: "Young trees", body: "Replace losses; canopy begins to form." },
-  { when: "Years 5–10+", title: "Maturing", body: "Benefits grow, but are not yet equivalent to mature trees." },
-] as const;
+export { RESTORATION_STAGES } from "@/lib/calculations/constants";
 
 export const PLACEHOLDER_CONSIDERATIONS: string[] = [
   "Urban context — consider water availability and maintenance access for planted saplings.",
