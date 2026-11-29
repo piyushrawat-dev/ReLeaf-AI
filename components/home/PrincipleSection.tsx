@@ -7,7 +7,10 @@
 
 import { Bot, Calculator, UserCheck } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
+import { PLACEHOLDER_IMPACT } from "@/lib/data/placeholder";
 import { SectionHeading } from "./SectionHeading";
+
+const CO2E_TONNES = PLACEHOLDER_IMPACT.co2e.total_tonnes;
 
 export function PrincipleSection() {
   return (
@@ -32,10 +35,10 @@ export function PrincipleSection() {
               always give the same estimates.
             </p>
             <div className="mt-6 rounded-xl border border-primary/10 bg-mist/60 px-4 py-3">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-charcoal/45">
+              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-charcoal/65">
                 Estimated CO₂e
               </p>
-              <p className="metric-value text-xl text-primary">901.3 t</p>
+              <p className="metric-value text-xl text-primary">{CO2E_TONNES.toFixed(1)} t</p>
             </div>
           </RevealItem>
 
@@ -54,7 +57,7 @@ export function PrincipleSection() {
               lists assumptions and limitations. It does not calculate.
             </p>
             <p className="mt-6 rounded-xl border border-secondary/20 bg-white/60 px-4 py-3 text-sm italic leading-relaxed text-charcoal/75">
-              &ldquo;Removing these trees would release an estimated 901 tonnes of
+              &ldquo;Removing these trees would release an estimated {Math.round(CO2E_TONNES)} tonnes of
               CO₂ equivalent and reduce local shade&hellip;&rdquo;
             </p>
           </RevealItem>

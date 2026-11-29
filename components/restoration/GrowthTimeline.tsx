@@ -10,13 +10,10 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
+import { RESTORATION_STAGES } from "@/lib/data/placeholder";
 
-const STAGES = [
-  { when: "Year 0", title: "Planting", body: "Site preparation and planting of saplings.", scale: 0.45 },
-  { when: "Years 1–3", title: "Establishment", body: "Watering, protection and survival monitoring.", scale: 0.65 },
-  { when: "Years 3–5", title: "Young trees", body: "Replace losses; canopy begins to form.", scale: 0.85 },
-  { when: "Years 5–10+", title: "Maturing", body: "Benefits grow, but are not yet equivalent to mature trees.", scale: 1 },
-];
+const PLANT_SCALES = [0.45, 0.65, 0.85, 1];
+const STAGES = RESTORATION_STAGES.map((stage, i) => ({ ...stage, scale: PLANT_SCALES[i] ?? 1 }));
 
 function Plant({ scale }: { scale: number }) {
   // One drawing, scaled per stage: trunk + layered crown.

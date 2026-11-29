@@ -62,7 +62,7 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-it-works-title"
-      className="relative scroll-mt-20 overflow-hidden bg-bg py-20 md:py-28"
+      className="relative scroll-mt-20 overflow-clip bg-bg py-20 md:py-28"
     >
       <div className="bg-dot-grid absolute inset-0 opacity-60" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
@@ -85,7 +85,7 @@ export function HowItWorks() {
           <motion.span
             aria-hidden="true"
             className="absolute bottom-6 left-6 top-6 w-px origin-top bg-linear-to-b from-secondary to-primary-light"
-            style={reduced ? undefined : { scaleY: lineScale }}
+            style={{ scaleY: reduced ? 1 : lineScale }}
           />
 
           {STEPS.map((step, i) => {

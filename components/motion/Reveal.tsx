@@ -1,7 +1,9 @@
 /**
  * Reveal primitives: fade + rise entrance when content scrolls into view.
  * design.md §7: motion is subtle and purposeful; every primitive checks
- * useReducedMotion() and renders static content when motion is reduced.
+ * useReducedMotion() and, when motion is reduced, snaps to the visible state
+ * without animating. The motion element is always rendered (never swapped for
+ * a plain tag) so hydration can overwrite the SSR `opacity:0` inline style.
  *
  * - <Reveal>      single element fade/rise (optional delay)
  * - <RevealGroup> parent that staggers its <RevealItem> children
@@ -38,14 +40,19 @@ export function Reveal({
   as = "div",
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    const Tag = as;
-    return <Tag className={className}>{children}</Tag>;
-  }
-
   const MotionTag = motion[as];
   const target = { opacity: 1, y: 0 };
+
+  // Always render the motion element so the client tree matches the SSR
+  // markup. Under reduced motion, `initial={false}` + `animate` snaps the
+  // element to its visible state on mount, overwriting the SSR opacity:0.
+  if (prefersReducedMotion) {
+    return (
+      <MotionTag className={className} initial={false} animate={target} transition={{ duration: 0 }}>
+        {children}
+      </MotionTag>
+    );
+  }
 
   return (
     <MotionTag
@@ -82,6 +89,11 @@ const itemVariants: Variants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE_OUT } },
 };
 
+const reducedItemVariants: Variants = {
+  hidden: { opacity: 1, y: 0 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0 } },
+};
+
 export function RevealGroup({
   children,
   className,
@@ -91,13 +103,22 @@ export function RevealGroup({
   as = "div",
 }: RevealGroupProps) {
   const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    const Tag = as;
-    return <Tag className={className}>{children}</Tag>;
-  }
-
   const MotionTag = motion[as];
+
+  // Reduced motion: start (and stay) in the "visible" variant. Children
+  // inherit initial={false}, so RevealItems snap to visible as well.
+  if (prefersReducedMotion) {
+    return (
+      <MotionTag
+        className={className}
+        variants={groupVariants(0, 0)}
+        initial={false}
+        animate="visible"
+      >
+        {children}
+      </MotionTag>
+    );
+  }
 
   return (
     <MotionTag
@@ -121,15 +142,12 @@ interface RevealItemProps {
 
 export function RevealItem({ children, className, as = "div" }: RevealItemProps) {
   const prefersReducedMotion = useReducedMotion();
-
-  if (prefersReducedMotion) {
-    const Tag = as;
-    return <Tag className={className}>{children}</Tag>;
-  }
-
   const MotionTag = motion[as];
   return (
-    <MotionTag className={className} variants={itemVariants}>
+    <MotionTag
+      className={className}
+      variants={prefersReducedMotion ? reducedItemVariants : itemVariants}
+    >
       {children}
     </MotionTag>
   );

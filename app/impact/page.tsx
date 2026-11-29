@@ -102,8 +102,9 @@ export default function ImpactPage() {
         </RevealItem>
       </RevealGroup>
 
-      {/* Canopy card: full width with disclaimer per PRD §11.5 */}
-      <Reveal className="mb-8">
+      {/* Canopy card: full width with disclaimer per PRD §11.5.
+          Not wrapped in Reveal so the disclaimer never depends on scroll/animation. */}
+      <div className="mb-8">
         <MetricCard
           label="Estimated Canopy Impact"
           value={report.canopy.total_hectares}
@@ -120,7 +121,7 @@ export default function ImpactPage() {
             significantly with species, crown shape, age, and site conditions.
           </p>
         </MetricCard>
-      </Reveal>
+      </div>
 
       <Reveal>
         <CarbonFlow report={report} />

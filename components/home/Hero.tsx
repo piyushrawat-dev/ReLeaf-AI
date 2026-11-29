@@ -11,25 +11,26 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown, Sprout, Leaf } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
+import { PLACEHOLDER_IMPACT, PLACEHOLDER_RESTORATION } from "@/lib/data/placeholder";
 import { TreeIllustration } from "./TreeIllustration";
 
 /** Floating chips around the illustration. Text is HTML, not SVG. */
 const CHIPS = [
   {
     label: "Estimated CO₂e",
-    value: "901.3 t",
+    value: `${PLACEHOLDER_IMPACT.co2e.total_tonnes.toFixed(1)} t`,
     className: "left-0 top-[18%] sm:-left-4",
     delay: 2.2,
   },
   {
     label: "Planting estimate",
-    value: "625 trees",
+    value: `${PLACEHOLDER_RESTORATION.initialPlantingRequirement.toLocaleString("en-IN")} trees`,
     className: "right-0 top-[48%] sm:-right-2",
     delay: 2.5,
   },
   {
     label: "Canopy (approx.)",
-    value: "2.5 ha",
+    value: `${PLACEHOLDER_IMPACT.canopy.total_hectares.toFixed(1)} ha`,
     className: "bottom-[8%] left-[12%]",
     delay: 2.8,
   },
@@ -140,8 +141,8 @@ export function Hero() {
               </div>
             </motion.div>
           ))}
-          <p className="mt-2 text-center text-xs text-white/45">
-            Example figures for 500 trees. All values are estimates.
+          <p className="mt-2 text-center text-xs text-white/70">
+            Example figures for {PLACEHOLDER_IMPACT.treeCount.toLocaleString("en-IN")} trees. All values are estimates.
           </p>
         </div>
       </div>

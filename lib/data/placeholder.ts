@@ -66,6 +66,19 @@ export const PLACEHOLDER_RESTORATION: RestorationReport = {
   derivation: "500 ÷ 0.80 = 625",
 };
 
+/**
+ * Illustrative restoration stages, shared by the Restoration screen timeline
+ * and the Home restoration example so both show the same schedule. The bands
+ * match the ~5–10 year horizon in PLACEHOLDER_RESTORATION.restorationHorizon;
+ * phase 2 should derive them from the restoration model output.
+ */
+export const RESTORATION_STAGES = [
+  { when: "Year 0", title: "Planting", body: "Site preparation and planting of saplings." },
+  { when: "Years 1–3", title: "Establishment", body: "Watering, protection and survival monitoring." },
+  { when: "Years 3–5", title: "Young trees", body: "Replace losses; canopy begins to form." },
+  { when: "Years 5–10+", title: "Maturing", body: "Benefits grow, but are not yet equivalent to mature trees." },
+] as const;
+
 export const PLACEHOLDER_CONSIDERATIONS: string[] = [
   "Urban context — consider water availability and maintenance access for planted saplings.",
   "Consider locally appropriate and native species for long-term ecosystem compatibility.",

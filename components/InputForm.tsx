@@ -17,7 +17,7 @@
 
 "use client";
 
-import { useState, useCallback, useId } from "react";
+import { useState, useCallback, useId, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown } from "lucide-react";
 import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS } from "@/lib/validation/input-schema";
@@ -66,6 +66,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const prefersReducedMotion = useReducedMotion();
   const areaLabelId = useId();
+  const areaButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const updateField = useCallback((field: keyof FormState, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -124,6 +125,34 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
     },
     [form, onSubmit]
   );
+
+  // WAI-ARIA radio group pattern: one tab stop (roving tabindex), arrow keys
+  // move and select, Home/End jump to the first/last option.
+  const handleAreaKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = AREA_TYPES.length - 1;
+    let next: number;
+    switch (e.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        next = index === last ? 0 : index + 1;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        next = index === 0 ? last : index - 1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = last;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    updateField("areaType", AREA_TYPES[next]);
+    areaButtonRefs.current[next]?.focus();
+  };
 
   const fieldError = (field: keyof FormState) => (touched[field] ? errors[field] : undefined);
   const filledCount = REQUIRED_FIELDS.filter((f) => form[f].trim() !== "").length;
@@ -196,16 +225,22 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
               aria-labelledby={areaLabelId}
               className="grid grid-cols-3 gap-1 rounded-xl border border-earth/15 bg-sand/60 p-1"
             >
-              {AREA_TYPES.map((type) => {
+              {AREA_TYPES.map((type, index) => {
                 const selected = form.areaType === type;
                 const Icon = AREA_ICONS[type];
+                const focusable = selected || (!AREA_TYPES.some((t) => t === form.areaType) && index === 0);
                 return (
                   <button
                     key={type}
+                    ref={(el) => {
+                      areaButtonRefs.current[index] = el;
+                    }}
                     type="button"
                     role="radio"
                     aria-checked={selected}
+                    tabIndex={focusable ? 0 : -1}
                     onClick={() => updateField("areaType", type)}
+                    onKeyDown={(e) => handleAreaKeyDown(e, index)}
                     className={`relative flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-medium transition-colors ${
                       selected ? "text-white" : "text-charcoal/65 hover:text-primary"
                     }`}

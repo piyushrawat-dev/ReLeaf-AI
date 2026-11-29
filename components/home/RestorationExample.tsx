@@ -11,7 +11,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, Axe, Percent, Sprout } from "lucide-react";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
-import { PLACEHOLDER_RESTORATION } from "@/lib/data/placeholder";
+import { PLACEHOLDER_RESTORATION, RESTORATION_STAGES } from "@/lib/data/placeholder";
 import { SectionHeading } from "./SectionHeading";
 
 const { restorationTarget, survivalRate, initialPlantingRequirement, derivation } =
@@ -23,12 +23,13 @@ const STAGES = [
   { label: "Trees to plant", sub: "Initial planting estimate", value: initialPlantingRequirement, suffix: "", icon: Sprout },
 ] as const;
 
-const TIMELINE = [
-  { label: "Seedling", years: "Year 0", height: 18 },
-  { label: "Sapling", years: "Years 1 to 3", height: 34 },
-  { label: "Young tree", years: "Years 3 to 7", height: 56 },
-  { label: "Maturing tree", years: "Years 10+", height: 80 },
-];
+// Year bands come from the same definition as the Restoration screen timeline.
+const GLYPH_HEIGHTS = [18, 34, 56, 80];
+const TIMELINE = RESTORATION_STAGES.map((stage, i) => ({
+  label: stage.title,
+  years: stage.when,
+  height: GLYPH_HEIGHTS[i] ?? 80,
+}));
 
 function GrowthGlyph({ height, index }: { height: number; index: number }) {
   const reduced = useReducedMotion();
@@ -113,7 +114,7 @@ export function RestorationExample() {
                     </span>
                   )}
                 </p>
-                <p className={`mt-2 text-xs uppercase tracking-[0.14em] ${highlight ? "text-white/60" : "text-charcoal/45"}`}>
+                <p className={`mt-2 text-xs uppercase tracking-[0.14em] ${highlight ? "text-white/70" : "text-charcoal/65"}`}>
                   Estimated · {stage.sub}
                 </p>
               </RevealItem>
@@ -129,8 +130,9 @@ export function RestorationExample() {
           </p>
         </Reveal>
 
-        {/* Non-dismissible equivalence disclaimer (design.md §6) */}
-        <Reveal delay={0.3} className="mx-auto mt-8 max-w-3xl">
+        {/* Non-dismissible equivalence disclaimer (design.md §6).
+            Not wrapped in Reveal: it must render unconditionally. */}
+        <div className="mx-auto mt-8 max-w-3xl">
           <div
             role="note"
             className="flex items-start gap-3 rounded-xl border border-amber/30 bg-amber-bg p-5"
@@ -142,7 +144,7 @@ export function RestorationExample() {
               removed.
             </p>
           </div>
-        </Reveal>
+        </div>
 
         {/* Growth timeline */}
         <div className="mt-16">

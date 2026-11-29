@@ -28,7 +28,7 @@ export function ScreenShell({ children, width = "narrow", accent = "leaf" }: Scr
   const [glowA, glowB] = GLOW[accent];
 
   return (
-    <main className="relative isolate flex-1 overflow-hidden px-4 pb-16 pt-10 sm:px-6 md:pb-24 md:pt-14">
+    <main className="relative isolate flex-1 overflow-clip px-4 pb-16 pt-10 sm:px-6 md:pb-24 md:pt-14">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-dot-grid [mask-image:radial-gradient(ellipse_at_top,black,transparent_65%)]" />
         <div className={`absolute -top-32 left-1/2 h-80 w-[46rem] max-w-[140vw] -translate-x-1/2 rounded-full blur-3xl animate-float-slow ${glowA}`} />

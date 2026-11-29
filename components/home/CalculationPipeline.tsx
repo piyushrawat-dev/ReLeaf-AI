@@ -134,7 +134,7 @@ export function CalculationPipeline() {
                   <code className="mt-4 inline-block self-start rounded-md border border-secondary/20 bg-forest-night/60 px-2 py-1 font-mono text-[0.7rem] text-secondary-light">
                     {stage.formula}
                   </code>
-                  <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-white/45">
+                  <p className="mt-4 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-white/70">
                     Example estimate
                   </p>
                   <p className="text-2xl text-white">

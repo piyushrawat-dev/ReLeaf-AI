@@ -124,14 +124,13 @@ export function RestorationSummaryCard({
         </RevealItem>
       </RevealGroup>
 
-      {/* Ecological equivalence disclaimer: non-dismissible, per PRD §8 and design.md */}
-      <Reveal immediate delay={1}>
-        <AssumptionBadge variant="block">
-          This planting number is a planning estimate. It does not mean these
-          trees are immediately ecologically equivalent to the mature trees
-          removed.
-        </AssumptionBadge>
-      </Reveal>
+      {/* Ecological equivalence disclaimer: non-dismissible, per PRD §8 and design.md.
+          Rendered outside any animated wrapper so it is visible from first paint. */}
+      <AssumptionBadge variant="block">
+        This planting number is a planning estimate. It does not mean these
+        trees are immediately ecologically equivalent to the mature trees
+        removed.
+      </AssumptionBadge>
 
       {/* ── Restoration Horizon ── */}
       <Reveal as="section" className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-7">
