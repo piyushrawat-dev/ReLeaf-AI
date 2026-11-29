@@ -213,7 +213,7 @@ Only the structured restoration numbers are overwritten. Figures inside the free
 - `lib/state/analysis-store.ts` keeps an in-memory cache, validates anything read from storage (`isStoredAnalysis`) and notifies subscribers on change.
 - `useAnalysis()` uses `useSyncExternalStore` with a server snapshot of `null`, so server HTML and the first client render match. It returns `{ data, ready }`.
 - `components/screen/AnalysisGate.tsx` shows "Loading your analysis..." until `ready`, then either the "No analysis yet" empty state or the screen content. Result screens never fall back to example numbers.
-- `requestExplanation()` sends at most one `/api/explain` request per analysis at a time. Callers acquire and release interest; the request is aborted only when no caller remains after a 100 ms grace period, so a React StrictMode remount reuses the in-flight request. The request has a 55 second client deadline (`EXPLAIN_CLIENT_TIMEOUT_MS`, combined with the abort signal through `AbortSignal.any`). A network error, a timeout or a non-JSON reply is stored as a fallback with `EXPLAIN_UNREACHABLE_MESSAGE`. A 429 reply already has the fallback shape and is stored as is.
+- `requestExplanation()` sends at most one `/api/explain` request per analysis at a time. Callers acquire and release interest; the request is aborted only when no caller remains after a 100 ms grace period, so a React StrictMode remount reuses the in-flight request. The request has a 55 second client deadline (`EXPLAIN_CLIENT_TIMEOUT_MS`), enforced with a plain `setTimeout` that aborts the same `AbortController`. `AbortSignal.any` and `AbortSignal.timeout` are not used because Safari before 17.4 lacks `AbortSignal.any` and Next 16 targets Safari 16.4. A `timedOut` flag tells a deadline abort (store the fallback) apart from a caller abort (drop the result), and a synchronous throw from `fetch` also ends in the fallback. A network error, a timeout or a non-JSON reply is stored as a fallback with `EXPLAIN_UNREACHABLE_MESSAGE`. A 429 reply already has the fallback shape and is stored as is.
 - A new analysis replaces the old one. There is no history, sharing or comparison storage.
 - No personal data is collected (PRD §21.4): inputs are a state, a district string and tree metrics.
 
@@ -233,7 +233,7 @@ Only the structured restoration numbers are overwritten. Figures inside the free
 - `getProvider(env)` reads `AI_PROVIDER` per request. An unknown value throws; the route catches it and returns the fallback, so a typo is visible as "explanation unavailable" rather than silently serving mock text.
 - Environment variables are read only in server code. Nothing is exposed with `NEXT_PUBLIC_`.
 - `app/api/explain/route.ts` sets `export const maxDuration = 60` so hosts that honour the route segment config allow the watsonx worst case (about 45 seconds).
-- `/api/explain` is unauthenticated. `explainRateLimiter` allows 10 valid requests per client IP per minute, keyed on the first `X-Forwarded-For` entry (then `X-Real-IP`). The state is in memory, per server instance, and the header can be spoofed unless the proxy overwrites it. A public deployment with a paid provider needs a shared limiter or authentication in front of the route.
+- `/api/explain` is unauthenticated. `explainRateLimiter` allows 10 valid requests per client IP per minute, keyed on the first `X-Forwarded-For` entry (then `X-Real-IP`). The state is in memory, per server instance, and the header can be spoofed unless the proxy overwrites it. Expired windows are removed from the front of the map on each request, and the map is capped at 10,000 live keys (`DEFAULT_MAX_KEYS`) by evicting the oldest, so a flood of spoofed keys cannot grow memory without bound. An evicted client's count restarts. A public deployment with a paid provider needs a shared limiter or authentication in front of the route.
 - Build with `npm run build`, serve with `npm start`. Any Node.js host that runs Next.js 16 works (Node 20.9 or newer). Pages are static; the two API routes are dynamic.
 - `lib/calculations/` has no framework dependencies, so it can be moved into a separate package or service later without changes.
 
@@ -275,7 +275,8 @@ Client behaviour:
 | AI pipeline | `tests/ai/explain.test.ts` | Retry once, fallback, overwrite of restoration numbers, JSON extraction |
 | Providers | `tests/ai/providers.test.ts` | `getProvider`, watsonx IAM and chat request shape, IAM token caching, Granite request shape, missing variables |
 | Endpoints | `tests/api/analyze.test.ts`, `tests/api/explain.test.ts` | Status codes, recomputation on the server, fallback for unknown or unconfigured providers, 429 rate limit |
-| Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication, client timeout |
+| Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication, client timeout, browsers without `AbortSignal.any`, synchronous fetch errors |
+| Rate limit | `tests/rate-limit.test.ts` | Window reset, `Retry-After`, expiry pruning, key cap under a flood of keys, `clientKey` header precedence |
 | UI | `tests/ui/growth-timeline.test.ts` | Timeline renders 1, 3 and 5 stages |
 
 Manual end-to-end check: `AI_PROVIDER=mock npm run build && npm start`, then submit the form and walk through the five steps.

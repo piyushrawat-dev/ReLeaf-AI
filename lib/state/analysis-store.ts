@@ -188,6 +188,10 @@ interface Inflight {
   controller: AbortController;
   users: number;
   abortTimer?: ReturnType<typeof setTimeout>;
+  /** Client deadline timer (EXPLAIN_CLIENT_TIMEOUT_MS). */
+  deadlineTimer?: ReturnType<typeof setTimeout>;
+  /** True when the deadline, not a caller, aborted the request. */
+  timedOut: boolean;
 }
 
 let inflight: Inflight | null = null;
@@ -195,6 +199,7 @@ let inflight: Inflight | null = null;
 function abortInflight() {
   if (!inflight) return;
   clearTimeout(inflight.abortTimer);
+  clearTimeout(inflight.deadlineTimer);
   inflight.controller.abort();
   inflight = null;
 }
@@ -212,19 +217,31 @@ export function requestExplanation(fetchImpl: typeof fetch = fetch): () => void 
 
   if (!inflight) {
     const controller = new AbortController();
-    const entry: Inflight = { id: current.id, controller, users: 0 };
+    const entry: Inflight = { id: current.id, controller, users: 0, timedOut: false };
     inflight = entry;
     const { input, impact, restoration } = current.result;
 
-    fetchImpl("/api/explain", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input, impact, restoration }),
-      signal: AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(EXPLAIN_CLIENT_TIMEOUT_MS),
-      ]),
-    })
+    // A plain timer instead of AbortSignal.any/AbortSignal.timeout, which
+    // are missing on Safari before 17.4 (Next 16 targets Safari 16.4).
+    entry.deadlineTimer = setTimeout(() => {
+      entry.timedOut = true;
+      controller.abort();
+    }, EXPLAIN_CLIENT_TIMEOUT_MS);
+
+    // A synchronous throw from fetchImpl also ends in the fallback.
+    let request: Promise<Response>;
+    try {
+      request = fetchImpl("/api/explain", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input, impact, restoration }),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      request = Promise.reject(error);
+    }
+
+    request
       .then(async (res) => {
         const body: unknown = await res.json().catch(() => null);
         if (isObject(body) && typeof body.success === "boolean") {
@@ -234,7 +251,10 @@ export function requestExplanation(fetchImpl: typeof fetch = fetch): () => void 
       })
       .catch((): AIExplanationResult => unreachable())
       .then((result) => {
-        if (controller.signal.aborted) return;
+        clearTimeout(entry.deadlineTimer);
+        // Aborted by a caller (no screen left, new analysis): drop the result.
+        // Aborted by the deadline: store the unreachable fallback.
+        if (controller.signal.aborted && !entry.timedOut) return;
         if (inflight === entry) inflight = null;
         setExplanation(entry.id, result);
       });

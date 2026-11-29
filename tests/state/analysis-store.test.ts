@@ -146,26 +146,46 @@ describe("requestExplanation", () => {
   });
 
   it("gives up after the client timeout and stores the unreachable fallback", async () => {
-    const timeout = new AbortController();
-    const timeoutSpy = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
-    try {
-      const fetchMock = vi.fn(
-        (_url: string, init: RequestInit) =>
-          new Promise<Response>((_resolve, reject) => {
-            init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
-          }),
-      );
-      setAnalysis(result);
-      requestExplanation(fetchMock as unknown as typeof fetch);
-      expect(timeoutSpy).toHaveBeenCalledWith(EXPLAIN_CLIENT_TIMEOUT_MS);
+    vi.useFakeTimers();
+    let signal: AbortSignal | undefined;
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          signal = init.signal ?? undefined;
+          init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    setAnalysis(result);
+    requestExplanation(fetchMock as unknown as typeof fetch);
+    await vi.advanceTimersByTimeAsync(EXPLAIN_CLIENT_TIMEOUT_MS - 1);
+    expect(signal?.aborted).toBe(false);
+    expect(getAnalysis()?.explanation).toBeUndefined();
 
-      timeout.abort(new DOMException("timed out", "TimeoutError"));
-      await vi.waitFor(() =>
-        expect(getAnalysis()?.explanation?.error).toBe(EXPLAIN_UNREACHABLE_MESSAGE),
-      );
-    } finally {
-      timeoutSpy.mockRestore();
-    }
+    await vi.advanceTimersByTimeAsync(1);
+    expect(signal?.aborted).toBe(true);
+    expect(getAnalysis()?.explanation?.error).toBe(EXPLAIN_UNREACHABLE_MESSAGE);
+  });
+
+  it("works in browsers without AbortSignal.any or AbortSignal.timeout", async () => {
+    // Safari 16.4 to 17.3 lack AbortSignal.any (added in 17.4).
+    vi.stubGlobal(
+      "AbortSignal",
+      Object.assign(function AbortSignalStub() {}, { any: undefined, timeout: undefined }),
+    );
+    setAnalysis(result);
+    expect(() => requestExplanation(() => jsonResponse(okExplanation))).not.toThrow();
+    await vi.waitFor(() => expect(getAnalysis()?.explanation).toEqual(okExplanation));
+  });
+
+  it("stores the fallback when fetch throws synchronously", async () => {
+    setAnalysis(result);
+    const throwing = (() => {
+      throw new TypeError("boom");
+    }) as unknown as typeof fetch;
+    expect(() => requestExplanation(throwing)).not.toThrow();
+    await vi.waitFor(() =>
+      expect(getAnalysis()?.explanation?.error).toBe(EXPLAIN_UNREACHABLE_MESSAGE),
+    );
   });
 
   it("stores a fallback result when the endpoint is unreachable, and can retry", async () => {

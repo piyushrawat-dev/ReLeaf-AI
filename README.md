@@ -358,10 +358,11 @@ Vitest runs 93 tests in a Node environment, with no network access:
 | `tests/validation/input-schema.test.ts` | Invalid tree count and missing age/diameter messages, location trimming and length cap |
 | `tests/api/analyze.test.ts` | `POST /api/analyze` 200, 400 for bad input, 400 for invalid JSON |
 | `tests/api/explain.test.ts` | `POST /api/explain` success, server-side recomputation, fallback, 400 cases, 429 rate limit |
+| `tests/rate-limit.test.ts` | Limiter window reset, `Retry-After`, expiry pruning, 10,000-key cap, `clientKey` header precedence |
 | `tests/ai/prompt-schema.test.ts` | System prompt matches PRD §15 exactly, user payload, PRD §16 schema |
 | `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
 | `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, IAM token caching, Granite requests (mocked `fetch`) |
-| `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout |
+| `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout, browsers without `AbortSignal.any` |
 | `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
 | `tests/smoke.test.ts` | Test runner sanity check |
 
@@ -385,7 +386,7 @@ The live Granite and watsonx providers are tested only with a mocked `fetch`. Ru
 - Only the latest analysis is kept, in `sessionStorage`. Going back to `/analyze` starts with an empty form, and there is no scenario history or comparison view.
 - The watsonx and Granite providers have been verified with mocked responses only.
 - Only the structured `restoration_summary` numbers in the AI output are overwritten with engine values. Numbers a live model writes inside the headline, explanation, key impacts, recommendations or assumptions are not checked, so a model could round or misquote a figure there. The calculated values on the Impact and Restoration screens are always the reference.
-- `/api/explain` has no authentication. Its rate limit (10 valid requests per minute per IP) is kept in memory per server instance and keys on the first `X-Forwarded-For` entry, which a client can spoof unless the hosting proxy overwrites it. Before enabling a paid provider on a public URL, put a shared rate limiter or authentication in front of the endpoint.
+- `/api/explain` has no authentication. Its rate limit (10 valid requests per minute per IP) is kept in memory per server instance and keys on the first `X-Forwarded-For` entry, which a client can spoof unless the hosting proxy overwrites it. The limiter tracks at most 10,000 clients and evicts the oldest past that, so spoofed keys cannot exhaust memory, but they can still bypass the limit. Before enabling a paid provider on a public URL, put a shared rate limiter or authentication in front of the endpoint.
 
 ## Tech stack
 

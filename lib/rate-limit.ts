@@ -13,24 +13,42 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-/** Entries kept before expired windows are pruned, bounding memory use. */
-const PRUNE_THRESHOLD = 1000;
+/** Default hard cap on tracked client keys. */
+export const DEFAULT_MAX_KEYS = 10_000;
 
-export function createRateLimiter(limit: number, windowMs: number) {
+/**
+ * Every window has the same length and a key is re-inserted whenever its
+ * window restarts, so the Map's insertion order is also resetAt order. That
+ * keeps both steps below O(1) amortized per request:
+ * - expired windows are removed from the front until the first live one;
+ * - past maxKeys live entries, the oldest is evicted (that client's count
+ *   restarts, which favours availability over strictness under a key flood).
+ */
+export function createRateLimiter(
+  limit: number,
+  windowMs: number,
+  maxKeys: number = DEFAULT_MAX_KEYS,
+) {
   const windows = new Map<string, { count: number; resetAt: number }>();
 
-  function prune(now: number) {
+  function pruneExpired(now: number) {
     for (const [key, entry] of windows) {
-      if (entry.resetAt <= now) windows.delete(key);
+      if (entry.resetAt > now) break;
+      windows.delete(key);
     }
   }
 
   return {
     check(key: string, now: number = Date.now()): RateLimitResult {
-      if (windows.size >= PRUNE_THRESHOLD) prune(now);
+      pruneExpired(now);
 
       let entry = windows.get(key);
-      if (!entry || entry.resetAt <= now) {
+      if (!entry) {
+        while (windows.size >= maxKeys) {
+          const oldest = windows.keys().next().value;
+          if (oldest === undefined) break;
+          windows.delete(oldest);
+        }
         entry = { count: 0, resetAt: now + windowMs };
         windows.set(key, entry);
       }
@@ -39,6 +57,10 @@ export function createRateLimiter(limit: number, windowMs: number) {
         allowed: entry.count <= limit,
         retryAfterSeconds: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)),
       };
+    },
+    /** Number of tracked client keys (for tests and diagnostics). */
+    size() {
+      return windows.size;
     },
     reset() {
       windows.clear();
