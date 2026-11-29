@@ -16,7 +16,8 @@ export default function ResponsibleAIPage() {
   return (
     <ScreenShell width="wide">
       <PageHeader
-        eyebrow="Step 5 of 5 · Responsible AI"
+        step={5}
+        eyebrow="Responsible AI"
         icon={<ShieldCheck className="h-3.5 w-3.5" />}
         title="Responsible AI in ReLeaf AI"
         subtitle="How we approach transparency, fairness, and ethical AI use"

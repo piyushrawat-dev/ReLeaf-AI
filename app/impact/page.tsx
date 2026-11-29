@@ -18,7 +18,8 @@ export default function ImpactPage() {
   return (
     <ScreenShell>
       <PageHeader
-        eyebrow="Step 2 of 5 · Impact"
+        step={2}
+        eyebrow="Impact"
         icon={<BarChart3 className="h-3.5 w-3.5" />}
         title="Impact Dashboard"
         subtitle="Estimated environmental impact of tree removal"

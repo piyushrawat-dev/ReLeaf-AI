@@ -13,11 +13,18 @@
  * - Must never block numeric dashboard
  * - Optional retry button in the error state and a source note naming the
  *   provider, so demo (mock) output is not mistaken for a live model
+ *
+ * Showcase redesign: the AI surface gets a rotating glow rim (border-glow)
+ * and a shimmer sweep, a provider chip next to the badge, and a "thinking"
+ * visual while loading (pulsing leaf nodes joined by streaming links). Text
+ * arrives as whole sections in a stagger; there is no typewriter effect, so
+ * screen readers always get complete text. All loops stop under reduced
+ * motion (global CSS block).
  */
 
 "use client";
 
-import { Bot, Lightbulb, AlertCircle, Loader2, ListChecks, Scale, Info, Sparkles, RotateCcw } from "lucide-react";
+import { Bot, Lightbulb, AlertCircle, ListChecks, Scale, Info, Sparkles, RotateCcw, Cpu } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
 import type { AIExplanation, AIExplanationSource } from "@/lib/types";
 
@@ -39,6 +46,45 @@ const SOURCE_LABELS: Record<AIExplanationSource, string> = {
   bedrock: "Amazon Bedrock",
   fallback: "Static fallback",
 };
+
+/** Short provider names for the header chip */
+const SOURCE_SHORT: Record<AIExplanationSource, string> = {
+  mock: "Demo provider",
+  bedrock: "Amazon Bedrock",
+  fallback: "Static fallback",
+};
+
+/** Network of leaf nodes that pulse in turn while the AI writes. Decorative. */
+function ThinkingVisual() {
+  const nodes = [
+    { x: 20, y: 40 }, { x: 60, y: 16 }, { x: 60, y: 64 },
+    { x: 100, y: 40 }, { x: 140, y: 18 }, { x: 140, y: 62 },
+  ];
+  const links: [number, number][] = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5]];
+  return (
+    <svg viewBox="0 0 160 80" className="h-20 w-40" aria-hidden="true" fill="none">
+      {links.map(([a, b]) => (
+        <path
+          key={`${a}-${b}`}
+          d={`M${nodes[a].x} ${nodes[a].y}L${nodes[b].x} ${nodes[b].y}`}
+          stroke="var(--color-secondary)"
+          strokeOpacity="0.7"
+          strokeWidth="1.5"
+          className="flow-stream"
+        />
+      ))}
+      {nodes.map((n, i) => (
+        <g key={i}>
+          <circle cx={n.x} cy={n.y} r="9" fill="var(--color-secondary-light)" className="node-pulse" style={{ animationDelay: `${i * 0.25}s` }} />
+          <path
+            d={`M${n.x - 4} ${n.y + 4}c0-5 3-8 8-8 0 5-3 8-8 8Z`}
+            fill="var(--color-primary-light)"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
 
 /** Shared AI surface classes: keep in sync with PrincipleSection's AI card */
 const AI_SURFACE =
@@ -63,16 +109,21 @@ export function AIExplanationPanel({
   // ── Loading State ──
   if (isLoading) {
     return (
-      <div className={`rounded-3xl p-6 sm:p-8 ${AI_SURFACE}`} role="status" aria-live="polite">
-        <div className="mb-6 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-primary-light" aria-hidden="true" />
-            <span className="text-sm font-medium text-charcoal/70">Generating explanation...</span>
+      <div className="border-glow rounded-3xl">
+      <div className={`relative overflow-hidden rounded-3xl p-6 sm:p-8 ${AI_SURFACE}`} role="status" aria-live="polite">
+        <span aria-hidden="true" className="bg-shimmer pointer-events-none absolute inset-0 opacity-70" />
+        <div className="relative mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <ThinkingVisual />
+            <div>
+              <span className="block text-sm font-semibold text-primary">Generating explanation...</span>
+              <span className="mt-0.5 block text-xs text-charcoal/65">Reading the calculated results. Numbers stay unchanged.</span>
+            </div>
           </div>
           <AIBadge />
         </div>
         {/* Skeleton loader */}
-        <div className="animate-pulse space-y-4" aria-hidden="true">
+        <div className="relative animate-pulse space-y-4" aria-hidden="true">
           <div className="h-7 w-3/4 rounded-lg bg-secondary/20" />
           <div className="h-4 w-full rounded bg-secondary/15" />
           <div className="h-4 w-5/6 rounded bg-secondary/15" />
@@ -82,6 +133,7 @@ export function AIExplanationPanel({
             <div className="h-20 rounded-xl bg-white/70" />
           </div>
         </div>
+      </div>
       </div>
     );
   }
@@ -129,9 +181,12 @@ export function AIExplanationPanel({
 
   // ── Success State ──
   return (
+    <div className="border-glow rounded-3xl">
     <article aria-labelledby="ai-headline" className={`relative overflow-hidden rounded-3xl ${AI_SURFACE}`}>
-      {/* Decorative glow */}
-      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-secondary/20 blur-3xl" />
+      {/* Decorative glow and a shimmer line along the top edge */}
+      <div aria-hidden="true" className="aurora-blob animate-aurora -right-20 -top-20 h-64 w-64 bg-secondary/25" />
+      <div aria-hidden="true" className="aurora-blob animate-aurora-slow -bottom-24 -left-16 h-56 w-56 bg-secondary-light/40" />
+      <span aria-hidden="true" className="bg-shimmer pointer-events-none absolute inset-x-0 top-0 h-1 bg-secondary/30" />
 
       <RevealGroup immediate delay={0.2} stagger={0.12} className="relative space-y-8 p-6 sm:p-8 md:p-10">
         {/* Header */}
@@ -140,7 +195,15 @@ export function AIExplanationPanel({
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             Plain-language interpretation
           </p>
-          <AIBadge />
+          <span className="flex flex-wrap items-center gap-2">
+            {source && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-secondary/30 bg-white/80 px-2.5 py-1 text-xs font-medium text-primary-light">
+                <Cpu className="h-3 w-3" aria-hidden="true" />
+                {SOURCE_SHORT[source]}
+              </span>
+            )}
+            <AIBadge />
+          </span>
         </RevealItem>
 
         {/* Impact Summary */}
@@ -212,6 +275,7 @@ export function AIExplanationPanel({
         </RevealItem>
       </RevealGroup>
     </article>
+    </div>
   );
 }
 

@@ -5,13 +5,17 @@
  *
  * Content sourced directly from PRD §21 (Fairness, Transparency, Ethics,
  * Privacy, Human Oversight, Uncertainty); copy is unchanged.
- * UI redesign: intro panel, an animated (staggered) grid of numbered
- * principle cards with colored icon tiles, and the core product principle
- * shown as a three-part band. Doubles as internship-deliverable evidence.
+ * Showcase redesign: a dark hero band with the intro text and a "who does
+ * what" flow (Calculator -> AI -> Human) whose connectors stream, then the
+ * six principles as SpotlightCards in a bento grid with icon tiles that pop
+ * in and bob on hover. The "Start New Analysis" magnetic CTA is the page's
+ * ScreenNav. Server component: the motion pieces are client primitives.
+ * Doubles as internship-deliverable evidence.
  */
 
 import { Scale, Eye, Shield, Lock, Users, HelpCircle, Calculator, Bot, UserCheck } from "lucide-react";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { Reveal, RevealGroup, RevealItem, SpotlightCard } from "@/components/motion";
+import { ParticleField } from "@/components/motion/ParticleField";
 
 const SECTIONS = [
   {
@@ -59,77 +63,112 @@ const SECTIONS = [
 ] as const;
 
 const PRINCIPLE = [
-  { icon: Calculator, text: "The calculator produces the numbers." },
-  { icon: Bot, text: "The AI explains the numbers." },
-  { icon: UserCheck, text: "The user makes the decision." },
+  { icon: Calculator, role: "Calculator", text: "The calculator produces the numbers." },
+  { icon: Bot, role: "AI", text: "The AI explains the numbers." },
+  { icon: UserCheck, role: "Human", text: "The user makes the decision." },
 ] as const;
+
+/** Bento layout: these card indexes span two columns on large screens. */
+const WIDE = new Set([0, 3, 5]);
+
+function FlowArrow() {
+  return (
+    <svg viewBox="0 0 48 16" className="h-4 w-12 rotate-90 md:rotate-0" fill="none" aria-hidden="true">
+      <path d="M2 8h38" stroke="var(--color-secondary)" strokeWidth="2" strokeLinecap="round" className="flow-stream" />
+      <path d="M38 3l6 5-6 5" stroke="var(--color-secondary-light)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 
 export function ResponsibleAISection() {
   return (
     <div className="space-y-8">
-      {/* Intro */}
-      <Reveal immediate delay={0.2}>
-        <div className="relative overflow-hidden rounded-2xl border border-primary/10 bg-white/85 p-6 shadow-soft backdrop-blur-sm md:p-8">
-          <span className="absolute inset-y-0 left-0 w-1 bg-linear-to-b from-secondary to-primary-light" aria-hidden="true" />
-          <p className="text-base leading-relaxed text-charcoal/80 md:text-lg">
-            ReLeaf AI is built with responsible AI principles at its core. The
-            system is designed as a transparent, decision-support prototype that
-            prioritizes honesty about its capabilities and limitations over
-            impressive-sounding but unsupported claims.
-          </p>
-        </div>
+      {/* Hero: intro + who does what */}
+      <Reveal immediate delay={0.25}>
+        <section aria-labelledby="principle-title" className="bg-aurora relative overflow-hidden rounded-3xl p-6 text-white shadow-lift md:p-10">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            <div className="aurora-blob animate-aurora -left-20 -top-24 h-72 w-72 bg-secondary/25" />
+            <div className="aurora-blob animate-aurora-slow -bottom-24 right-0 h-64 w-96 bg-amber/10" />
+            <div className="bg-grain absolute inset-0" />
+            <ParticleField variant="firefly" count={12} className="absolute inset-0" />
+          </div>
+          <div className="relative">
+            <h2 id="principle-title" className="font-body text-xs font-semibold uppercase tracking-[0.16em] text-secondary-light">
+              Core product principle
+            </h2>
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-white/85 md:text-lg">
+              ReLeaf AI is built with responsible AI principles at its core. The
+              system is designed as a transparent, decision-support prototype that
+              prioritizes honesty about its capabilities and limitations over
+              impressive-sounding but unsupported claims.
+            </p>
+
+            <figure className="mt-8">
+              <blockquote>
+                <p className="sr-only">
+                  &ldquo;The calculator produces the numbers. The AI explains the
+                  numbers. The user makes the decision.&rdquo;
+                </p>
+                <div aria-hidden="true">
+                <RevealGroup as="ol" delay={0.5} stagger={0.2} immediate className="grid gap-2 md:grid-cols-3 md:gap-3">
+                  {PRINCIPLE.map(({ icon: Icon, role, text }, i) => (
+                    <RevealItem as="li" key={text} className="flex flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-3">
+                      {i > 0 && (
+                        <span className="flex shrink-0 justify-center">
+                          <FlowArrow />
+                        </span>
+                      )}
+                      <span className="glass-dark group flex flex-1 items-center gap-3 rounded-2xl p-4 transition-colors duration-300 hover:border-secondary/40">
+                        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-secondary-light">
+                          <span className="animate-pulse-ring absolute inset-0 rounded-xl bg-secondary/25" style={{ animationDelay: `${i * 0.6}s` }} />
+                          <Icon className="icon-bob relative h-5 w-5" />
+                        </span>
+                        <span>
+                          <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-secondary-light">{role}</span>
+                          <span className="font-heading text-base leading-snug text-white md:text-lg">{text}</span>
+                        </span>
+                      </span>
+                    </RevealItem>
+                  ))}
+                </RevealGroup>
+                </div>
+              </blockquote>
+              <figcaption className="mt-5 text-xs text-white/60">Core Product Principle, PRD §25</figcaption>
+            </figure>
+          </div>
+        </section>
       </Reveal>
 
-      {/* Principle cards */}
-      <RevealGroup immediate delay={0.35} stagger={0.1} className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {/* Principle cards: bento grid */}
+      <RevealGroup stagger={0.1} className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {SECTIONS.map(({ icon: Icon, title, tile, content }, i) => (
-          <RevealItem
-            as="article"
-            key={title}
-            className="group relative flex flex-col rounded-2xl border border-earth/15 bg-white p-6 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:border-secondary/40 hover:shadow-lift"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <span
-                className={`flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${tile}`}
-                aria-hidden="true"
-              >
-                <Icon className="h-5 w-5" />
-              </span>
-              <span className="metric-value text-xs text-charcoal/35" aria-hidden="true">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-            </div>
-            <h3 className="mb-2 text-lg text-primary">{title}</h3>
-            <p className="text-sm leading-relaxed text-charcoal/70">{content}</p>
+          <RevealItem key={title} className={WIDE.has(i) ? "lg:col-span-2" : ""}>
+            <SpotlightCard
+              as="article"
+              tilt={3}
+              className="group h-full rounded-3xl border border-earth/15 bg-white shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-secondary/40 hover:shadow-lift"
+            >
+              <div className="flex h-full flex-col p-6 md:p-7">
+                <div className="mb-5 flex items-center justify-between">
+                  <span
+                    className={`flex h-12 w-12 items-center justify-center rounded-2xl shadow-soft transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${tile}`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="icon-bob h-5 w-5" />
+                  </span>
+                  <span className="metric-value text-sm text-charcoal/40" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h3 className="mb-2 text-xl text-primary">{title}</h3>
+                <p className="text-sm leading-relaxed text-charcoal/75">{content}</p>
+                <span aria-hidden="true" className="mt-auto block h-0.5 w-12 origin-left translate-y-3 rounded-full bg-linear-to-r from-secondary to-primary-light transition-all duration-500 group-hover:w-24" />
+              </div>
+            </SpotlightCard>
           </RevealItem>
         ))}
       </RevealGroup>
-
-      {/* Architecture principle */}
-      <Reveal>
-        <figure className="relative overflow-hidden rounded-3xl bg-forest-gradient p-6 text-white shadow-lift animate-gradient-drift md:p-10">
-          <div className="absolute inset-0 bg-grain" aria-hidden="true" />
-          <blockquote className="relative">
-            <p className="sr-only">
-              &ldquo;The calculator produces the numbers. The AI explains the
-              numbers. The user makes the decision.&rdquo;
-            </p>
-            <ol className="grid gap-4 md:grid-cols-3" aria-hidden="true">
-              {PRINCIPLE.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-secondary-light">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="font-heading text-base leading-snug text-white md:text-lg">{text}</span>
-                </li>
-              ))}
-            </ol>
-          </blockquote>
-          <figcaption className="relative mt-5 text-xs text-white/55">
-            Core Product Principle, PRD §25
-          </figcaption>
-        </figure>
-      </Reveal>
     </div>
   );
 }

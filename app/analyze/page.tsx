@@ -2,8 +2,11 @@
  * Screen 1: Input (moved from / to /analyze in the UI redesign)
  * PRD §17.3 Screen 1, design.md §4 Screen 1
  *
- * Two-column layout on desktop: the grouped InputForm on the left and a
- * "What happens next" panel on the right (stacks below the form on mobile).
+ * Two-column layout on desktop: the grouped InputForm on the left and, on
+ * the right, a live Scenario preview that mirrors the form (no calculation)
+ * plus a "What happens next" panel (both stack below the form on mobile).
+ * While the request runs, CalculatingOverlay animates the pipeline stages
+ * over the form; it is purely visual and never delays navigation.
  * On a valid submit the page POSTs the input to /api/analyze, saves the
  * returned AnalysisResult in the analysis store (sessionStorage, no
  * database) and navigates to /impact. A 400 shows the server's validation
@@ -14,9 +17,12 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { ClipboardList, Calculator, Sprout, Bot, ShieldCheck, Lock, AlertCircle, RotateCcw } from "lucide-react";
-import { InputForm } from "@/components/InputForm";
+import { InputForm, INITIAL_FORM_VALUES, type InputFormValues } from "@/components/InputForm";
+import { ScenarioPreview } from "@/components/analyze/ScenarioPreview";
+import { CalculatingOverlay } from "@/components/analyze/CalculatingOverlay";
 import { PageHeader, Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { setAnalysis } from "@/lib/state/analysis-store";
@@ -54,6 +60,7 @@ export default function AnalyzePage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<SubmitError | null>(null);
+  const [values, setValues] = useState<InputFormValues>(INITIAL_FORM_VALUES);
 
   const handleSubmit = async (data: TreeInput) => {
     setIsLoading(true);
@@ -89,13 +96,15 @@ export default function AnalyzePage() {
   return (
     <ScreenShell width="wide">
       <PageHeader
-        eyebrow="Step 1 of 5 · Input"
+        step={1}
+        eyebrow="Input"
         icon={<ClipboardList className="h-3.5 w-3.5" />}
         title="Describe the trees proposed for removal"
+        highlightWords={[5]}
         subtitle="Enter a few details. We estimate the environmental impact and build a restoration planting plan."
       />
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
         <div>
           {error && (
             <div
@@ -120,13 +129,19 @@ export default function AnalyzePage() {
             </div>
           )}
           <Reveal delay={0.15} immediate>
-            <InputForm onSubmit={handleSubmit} isLoading={isLoading} />
+            <div className="relative">
+              <InputForm onSubmit={handleSubmit} isLoading={isLoading} onValuesChange={setValues} />
+              <AnimatePresence>{isLoading && <CalculatingOverlay key="calculating" />}</AnimatePresence>
+            </div>
           </Reveal>
         </div>
 
-        <aside aria-labelledby="next-steps-title" className="lg:sticky lg:top-28 lg:self-start">
-          <Reveal delay={0.3} immediate>
-            <div className="relative overflow-hidden rounded-2xl bg-forest-gradient p-6 text-white shadow-lift animate-gradient-drift">
+        <aside aria-label="Scenario preview and next steps" className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+          <Reveal delay={0.25} immediate>
+            <ScenarioPreview values={values} />
+          </Reveal>
+          <Reveal delay={0.35} immediate>
+            <div className="relative overflow-hidden rounded-3xl bg-forest-gradient p-6 text-white shadow-lift animate-gradient-drift">
               <div className="absolute inset-0 bg-grain" aria-hidden="true" />
               <h2 id="next-steps-title" className="relative text-lg text-white">
                 What happens next
@@ -156,7 +171,7 @@ export default function AnalyzePage() {
           </Reveal>
 
           <Reveal delay={0.5} immediate>
-            <ul className="mt-4 space-y-3 rounded-2xl border border-earth/15 bg-white/80 p-5 text-xs leading-relaxed text-charcoal/65 backdrop-blur-sm">
+            <ul className="space-y-3 rounded-2xl border border-earth/15 bg-white/80 p-5 text-xs leading-relaxed text-charcoal/65 backdrop-blur-sm">
               <li className="flex gap-2.5">
                 <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-light" aria-hidden="true" />
                 No personal data needed. Inputs are location names and tree metrics only.

@@ -7,6 +7,12 @@
  * planting requirement) with an animated survival ring and count-up
  * numbers, a seedling-to-tree horizon timeline, and location considerations.
  *
+ * Showcase redesign: the planting requirement card has a rotating glow rim,
+ * the equivalence callout sits directly below the equation (static), a
+ * PlantingGrid pictures the requirement (capped dot count with legend), the
+ * timeline plants spring up in turn, and location considerations are
+ * numbered cards that stagger in. Section titles are h2 under the page h1.
+ *
  * Requirements kept:
  * - The planting figure ALWAYS shows its derivation inline (never hidden)
  * - Persistent, non-dismissible callout about ecological equivalence
@@ -20,6 +26,7 @@ import { Sprout, TreesIcon, Target, Clock, MapPin, Divide, Equal } from "lucide-
 import { AssumptionBadge } from "./AssumptionBadge";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { GrowthTimeline, type GrowthStage } from "@/components/restoration/GrowthTimeline";
+import { PlantingGrid } from "@/components/restoration/PlantingGrid";
 import { RESTORATION_STAGES, UNSUPPORTED_LOCATION_MESSAGE } from "@/lib/calculations/constants";
 import type { RestorationReport } from "@/lib/types";
 
@@ -105,8 +112,8 @@ export function RestorationSummaryCard({
         <Operator icon={<Equal className="h-4 w-4" />} label="equals" />
 
         {/* ── Initial Planting Requirement (hero card) ── */}
-        <RevealItem as="article" className="relative overflow-hidden rounded-2xl bg-forest-gradient p-6 text-white shadow-lift animate-gradient-drift">
-          <div className="absolute inset-0 bg-grain" aria-hidden="true" />
+        <RevealItem as="article" className="border-glow relative rounded-2xl bg-forest-gradient p-6 text-white shadow-glow animate-gradient-drift">
+          <div className="absolute inset-0 rounded-2xl bg-grain" aria-hidden="true" />
           <div className="relative">
             <div className="mb-3 flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-secondary-light" aria-hidden="true">
@@ -140,13 +147,21 @@ export function RestorationSummaryCard({
         removed.
       </AssumptionBadge>
 
+      {/* ── Planting grid: what the requirement looks like ── */}
+      <PlantingGrid
+        requirement={report.initialPlantingRequirement}
+        target={report.restorationTarget}
+        survivalRate={report.survivalRate}
+        headingLevel="h2"
+      />
+
       {/* ── Restoration Horizon ── */}
       <Reveal as="section" className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-7">
         <div className="mb-2 flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sand text-earth" aria-hidden="true">
             <Clock className="h-4 w-4" />
           </span>
-          <h3 className="font-body text-sm font-medium text-charcoal/70">Suggested Restoration Horizon</h3>
+          <h2 className="font-body text-sm font-semibold text-charcoal/75">Suggested Restoration Horizon</h2>
         </div>
         <p className="mb-8 leading-relaxed text-charcoal">{report.restorationHorizon}</p>
         <GrowthTimeline stages={stages} />
@@ -162,7 +177,7 @@ export function RestorationSummaryCard({
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mist text-primary" aria-hidden="true">
             <MapPin className="h-4 w-4" />
           </span>
-          <h3 className="font-body text-sm font-semibold text-charcoal/70">Location Considerations</h3>
+          <h2 className="font-body text-sm font-semibold text-charcoal/75">Location Considerations</h2>
         </div>
         {locationUnsupported && (
           <p className="mb-4 text-sm italic text-charcoal/65">
@@ -170,15 +185,23 @@ export function RestorationSummaryCard({
           </p>
         )}
         {considerations.length > 0 ? (
-          <RevealGroup as="ul" stagger={0.1} className="grid gap-3 md:grid-cols-2">
+          <RevealGroup as="ul" stagger={0.12} className="grid gap-3 md:grid-cols-2">
             {considerations.map((item, i) => (
               <RevealItem
                 as="li"
                 key={i}
-                className="flex items-start gap-2.5 rounded-xl bg-mist/60 p-4 text-sm leading-relaxed text-charcoal/75"
+                className="group relative flex items-start gap-3 overflow-hidden rounded-2xl border border-secondary/20 bg-linear-to-br from-mist to-white p-4 text-sm leading-relaxed text-charcoal/80 transition-[transform,box-shadow] duration-300 hover:-translate-y-0.5 hover:shadow-lift"
               >
-                <Sprout className="mt-0.5 h-4 w-4 shrink-0 text-primary-light" aria-hidden="true" />
-                {item}
+                <span className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-linear-to-b from-secondary to-primary-light transition-transform duration-500 group-hover:scale-y-100" aria-hidden="true" />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-primary-light shadow-soft" aria-hidden="true">
+                  <Sprout className="icon-bob h-4 w-4" />
+                </span>
+                <span>
+                  <span className="metric-value mb-0.5 block text-[0.7rem] text-primary-light" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  {item}
+                </span>
               </RevealItem>
             ))}
           </RevealGroup>

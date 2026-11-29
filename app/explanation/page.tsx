@@ -17,7 +17,8 @@ export default function ExplanationPage() {
   return (
     <ScreenShell accent="ai">
       <PageHeader
-        eyebrow="Step 4 of 5 · Explanation"
+        step={4}
+        eyebrow="Explanation"
         icon={<Bot className="h-3.5 w-3.5" />}
         title="What This Means"
         subtitle="AI-generated interpretation of your calculated results"

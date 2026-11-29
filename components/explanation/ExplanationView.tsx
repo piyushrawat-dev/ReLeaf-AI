@@ -9,6 +9,9 @@
  * shared across a StrictMode remount, so it is not sent twice. Loading,
  * success and fallback states render in AIExplanationPanel; the fallback
  * offers a retry. Navigation is never blocked.
+ *
+ * Showcase redesign: the numbers / words legend chips stagger in and the
+ * words chip carries a pulsing dot, echoing the AI surface below.
  */
 
 "use client";
@@ -16,7 +19,7 @@
 import { useEffect } from "react";
 import { Bot, Calculator } from "lucide-react";
 import { AIExplanationPanel } from "@/components/AIExplanationPanel";
-import { Reveal } from "@/components/motion";
+import { RevealGroup, RevealItem } from "@/components/motion";
 import { AnalysisGate } from "@/components/screen/AnalysisGate";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 import {
@@ -29,18 +32,27 @@ export function ExplanationView() {
   return (
     <>
       {/* Source legend: calculated vs AI-generated */}
-      <Reveal immediate delay={0.15}>
-        <ul aria-label="How to read this screen" className="mb-6 flex flex-wrap gap-3 text-xs text-charcoal/65">
-          <li className="inline-flex items-center gap-2 rounded-full border border-earth/15 bg-white px-3 py-1.5">
-            <Calculator className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Numbers: calculated by formulas
-          </li>
-          <li className="inline-flex items-center gap-2 rounded-full border border-secondary/30 bg-secondary/10 px-3 py-1.5">
-            <Bot className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            Words: written by AI
-          </li>
-        </ul>
-      </Reveal>
+      <RevealGroup
+        as="ul"
+        immediate
+        delay={0.3}
+        stagger={0.12}
+        aria-label="How to read this screen"
+        className="mb-6 flex flex-wrap gap-3 text-xs font-medium text-charcoal/75"
+      >
+        <RevealItem as="li" className="inline-flex items-center gap-2 rounded-full border border-earth/15 bg-white px-3.5 py-2 shadow-soft">
+          <Calculator className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          Numbers: calculated by formulas
+        </RevealItem>
+        <RevealItem as="li" className="inline-flex items-center gap-2 rounded-full border border-secondary/40 bg-linear-to-r from-secondary/15 to-mist px-3.5 py-2 shadow-soft">
+          <span className="relative flex h-2 w-2" aria-hidden="true">
+            <span className="animate-pulse-ring absolute inset-0 rounded-full bg-secondary" />
+            <span className="relative h-2 w-2 rounded-full bg-primary-light" />
+          </span>
+          <Bot className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          Words: written by AI
+        </RevealItem>
+      </RevealGroup>
 
       <AnalysisGate subject="AI explanation">
         {(data) => <Explanation data={data} />}

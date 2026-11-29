@@ -18,7 +18,8 @@ export default function RestorationPage() {
   return (
     <ScreenShell width="wide" accent="earth">
       <PageHeader
-        eyebrow="Step 3 of 5 · Restoration"
+        step={3}
+        eyebrow="Restoration"
         icon={<Sprout className="h-3.5 w-3.5" />}
         title="Restoration Plan"
         subtitle="Preliminary restoration planting scenario"

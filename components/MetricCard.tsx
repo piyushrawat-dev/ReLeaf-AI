@@ -10,6 +10,12 @@
  * - Screen-reader order: label -> value -> unit -> confidence note
  * - Optional `badge` and `children` slots (e.g. the canopy disclaimer)
  *   keep the card reusable without changing the original props
+ *
+ * Showcase redesign: the card is a SpotlightCard (pointer glow, no tilt so
+ * figures never move), the icon tile pops in and bobs on hover, and an
+ * optional `magnitude` renders a mini bar that grows to a ratio taken from
+ * the report (for example the carbon fraction). The bar is aria-hidden; its
+ * caption states the same ratio as text.
  */
 
 "use client";
@@ -17,7 +23,13 @@
 import { useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Info, X } from "lucide-react";
-import { AnimatedNumber } from "@/components/motion";
+import { AnimatedNumber, SpotlightCard } from "@/components/motion";
+
+/** Ratio (0 to 1) drawn as a mini bar, with a text caption of the same value. */
+export interface MetricMagnitude {
+  ratio: number;
+  caption: string;
+}
 
 interface MetricCardProps {
   /** Metric label, e.g. "Estimated Carbon Impact" */
@@ -38,6 +50,8 @@ interface MetricCardProps {
   children?: React.ReactNode;
   /** Visual emphasis; "feature" renders a larger value */
   emphasis?: "default" | "feature";
+  /** Optional relative-magnitude bar */
+  magnitude?: MetricMagnitude;
 }
 
 export function MetricCard({
@@ -50,13 +64,18 @@ export function MetricCard({
   badge,
   children,
   emphasis = "default",
+  magnitude,
 }: MetricCardProps) {
   const [showFormula, setShowFormula] = useState(false);
   const prefersReducedMotion = useReducedMotion();
   const formulaId = useId();
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-earth/15 bg-white p-5 shadow-soft transition-all duration-300 hover:-translate-y-0.5 hover:border-secondary/40 hover:shadow-lift sm:p-6">
+    <SpotlightCard
+      as="article"
+      className="group h-full overflow-hidden rounded-2xl border border-earth/15 bg-white shadow-soft transition-[border-color,box-shadow] duration-300 hover:border-secondary/40 hover:shadow-lift"
+    >
+    <div className="flex h-full flex-col p-5 sm:p-6">
       {/* Accent stripe that grows on hover */}
       <span
         aria-hidden="true"
@@ -67,9 +86,17 @@ export function MetricCard({
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
           {icon && (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-mist text-primary transition-colors group-hover:bg-secondary-light/60" aria-hidden="true">
-              {icon}
-            </span>
+            <motion.span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-mist to-secondary-light/60 text-primary shadow-soft transition-colors group-hover:from-secondary-light group-hover:to-secondary/50"
+              aria-hidden="true"
+              data-noscript-reveal=""
+              initial={{ scale: 0.6, rotate: -12 }}
+              whileInView={{ scale: 1, rotate: 0 }}
+              viewport={{ once: true }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 14, delay: 0.2 }}
+            >
+              <span className="icon-bob inline-flex">{icon}</span>
+            </motion.span>
           )}
           <h3 className="font-body text-sm font-medium text-charcoal/70">{label}</h3>
         </div>
@@ -116,6 +143,23 @@ export function MetricCard({
         {confidenceNote}
       </p>
 
+      {magnitude && (
+        <div className="mt-4">
+          <div className="h-1.5 overflow-hidden rounded-full bg-primary/[0.07]" aria-hidden="true">
+            <motion.div
+              data-noscript-reveal=""
+              className="h-full origin-left rounded-full bg-linear-to-r from-secondary to-primary-light"
+              style={{ width: `${Math.max(3, Math.min(1, magnitude.ratio) * 100)}%` }}
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 1.2, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-charcoal/65">{magnitude.caption}</p>
+        </div>
+      )}
+
       {children}
 
       {/* Formula panel: expandable */}
@@ -140,6 +184,7 @@ export function MetricCard({
           </AnimatePresence>
         </div>
       )}
-    </article>
+    </div>
+    </SpotlightCard>
   );
 }

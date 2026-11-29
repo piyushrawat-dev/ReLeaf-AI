@@ -11,6 +11,12 @@
  * validation messages. Validation still uses the shared Zod schema in
  * lib/validation/input-schema.ts and its exact error strings.
  *
+ * Showcase redesign: glass section cards that glow while a field inside
+ * them has focus, leading icon adornments, a "Fill example scenario"
+ * button that pre-fills the PRD demo scenario without submitting, and an
+ * `onValuesChange` callback that feeds the live Scenario preview on
+ * /analyze (the preview never calculates anything).
+ *
  * Inline validation on blur, not just on submit.
  * "Unknown / Mixed" tree type must not block submission.
  */
@@ -19,7 +25,7 @@
 
 import { useState, useCallback, useId, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown } from "lucide-react";
+import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown, Map as MapIcon, Hourglass, Ruler, TreeDeciduous, Wand2 } from "lucide-react";
 import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS, MAX_LOCATION_LENGTH } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
 import type { TreeInput } from "@/lib/types";
@@ -29,10 +35,12 @@ interface InputFormProps {
   onSubmit?: (data: TreeInput) => void;
   /** Whether the form is currently submitting */
   isLoading?: boolean;
+  /** Called with the raw field values whenever they change (live preview) */
+  onValuesChange?: (values: InputFormValues) => void;
 }
 
 /** Form field state (string values for controlled inputs) */
-interface FormState {
+export interface InputFormValues {
   state: string;
   district: string;
   areaType: string;
@@ -42,7 +50,9 @@ interface FormState {
   treeType: string;
 }
 
-const INITIAL_STATE: FormState = {
+type FormState = InputFormValues;
+
+export const INITIAL_FORM_VALUES: FormState = {
   state: "",
   district: "",
   areaType: "urban",
@@ -50,6 +60,17 @@ const INITIAL_STATE: FormState = {
   averageAge: "",
   averageDiameter: "",
   treeType: "unknown_mixed",
+};
+
+/** PRD demo scenario used by "Fill example scenario" (the user still submits). */
+export const DEMO_FORM_VALUES: FormState = {
+  state: "Uttarakhand",
+  district: "Dehradun",
+  areaType: "urban",
+  treeCount: "500",
+  averageAge: "25",
+  averageDiameter: "35",
+  treeType: "tropical_hardwood",
 };
 
 const REQUIRED_FIELDS: (keyof FormState)[] = ["state", "district", "treeCount", "averageAge", "averageDiameter"];
@@ -60,8 +81,9 @@ const AREA_ICONS = {
   mixed: Blend,
 } as const;
 
-export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
-  const [form, setForm] = useState<FormState>(INITIAL_STATE);
+export function InputForm({ onSubmit, isLoading = false, onValuesChange }: InputFormProps) {
+  const [form, setForm] = useState<FormState>(INITIAL_FORM_VALUES);
+  const [filledNotice, setFilledNotice] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const prefersReducedMotion = useReducedMotion();
@@ -69,12 +91,25 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
   const areaButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const updateField = useCallback((field: keyof FormState, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    const next = { ...form, [field]: value };
+    setForm(next);
+    onValuesChange?.(next);
+    setFilledNotice("");
     // Clear error when user starts typing
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-  }, [errors]);
+  }, [errors, form, onValuesChange]);
+
+  // Pre-fills the PRD demo scenario. It never submits: the user reviews the
+  // values and presses "Analyze Impact" as usual.
+  const fillExample = useCallback(() => {
+    setForm(DEMO_FORM_VALUES);
+    setErrors({});
+    setTouched({});
+    onValuesChange?.(DEMO_FORM_VALUES);
+    setFilledNotice("Example scenario filled in. Review the values, then press Analyze Impact.");
+  }, [onValuesChange]);
 
   const handleBlur = useCallback((field: keyof FormState) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -160,7 +195,23 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {/* ── Required-field progress ── */}
+      {/* ── Demo helper + required-field progress ── */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-secondary/25 bg-mist/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:pl-4">
+        <p className="text-sm text-charcoal/75">
+          <span className="font-semibold text-primary">Short on time?</span> Load the Dehradun demo scenario.
+        </p>
+        <button
+          type="button"
+          onClick={fillExample}
+          disabled={isLoading}
+          className="group inline-flex items-center justify-center gap-2 rounded-xl border border-primary/15 bg-white px-4 py-2.5 text-sm font-semibold text-primary shadow-soft transition-all hover:-translate-y-0.5 hover:border-secondary hover:shadow-glow disabled:opacity-60"
+        >
+          <Wand2 className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110" aria-hidden="true" />
+          Fill example scenario
+        </button>
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">{filledNotice}</p>
+
       <div className="flex items-center gap-3" aria-live="polite">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
           <motion.div
@@ -176,12 +227,13 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
       </div>
 
       {/* ── Location Section ── */}
-      <fieldset className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-6">
+      <fieldset className={FIELDSET_CLASSES}>
         <SectionLegend icon={<MapPin className="h-4 w-4" />} title="Location" hint="Where are the trees?" />
         <div className="clear-both grid gap-5 sm:grid-cols-2">
           {/* State */}
           <FormField id="state" label="State" required error={fieldError("state")}>
             <div className="relative">
+              <LeadingIcon icon={MapIcon} />
               <select
                 id="state"
                 value={form.state}
@@ -189,7 +241,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
                 onBlur={() => handleBlur("state")}
                 aria-invalid={Boolean(fieldError("state"))}
                 aria-describedby={fieldError("state") ? "state-error" : undefined}
-                className={controlClasses(fieldError("state"), "pr-10 appearance-none cursor-pointer")}
+                className={controlClasses(fieldError("state"), "pl-10 pr-10 appearance-none cursor-pointer")}
               >
                 <option value="">Select a state</option>
                 {INDIAN_STATES.map((s) => (
@@ -202,6 +254,8 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
 
           {/* District */}
           <FormField id="district" label="District / Location" required error={fieldError("district")}>
+            <div className="relative">
+            <LeadingIcon icon={MapPin} />
             <input
               id="district"
               type="text"
@@ -212,8 +266,9 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
               onBlur={() => handleBlur("district")}
               aria-invalid={Boolean(fieldError("district"))}
               aria-describedby={fieldError("district") ? "district-error" : undefined}
-              className={controlClasses(fieldError("district"))}
+              className={controlClasses(fieldError("district"), "pl-10")}
             />
+            </div>
           </FormField>
 
           {/* Area Type: segmented radio control (design.md Screen 1 wireframe) */}
@@ -265,12 +320,12 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
       </fieldset>
 
       {/* ── Tree Information Section ── */}
-      <fieldset className="rounded-2xl border border-earth/15 bg-white p-5 shadow-soft sm:p-6">
+      <fieldset className={FIELDSET_CLASSES}>
         <SectionLegend icon={<TreesIcon className="h-4 w-4" />} title="Tree information" hint="Averages are fine" />
         <div className="clear-both grid gap-5 sm:grid-cols-2">
           {/* Number of trees */}
           <FormField id="treeCount" label="Number of Trees" required error={fieldError("treeCount")}>
-            <SuffixInput suffix="trees">
+            <SuffixInput suffix="trees" icon={TreesIcon}>
               <input
                 id="treeCount"
                 type="number"
@@ -282,14 +337,14 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
                 onBlur={() => handleBlur("treeCount")}
                 aria-invalid={Boolean(fieldError("treeCount"))}
                 aria-describedby={fieldError("treeCount") ? "treeCount-error" : undefined}
-                className={controlClasses(fieldError("treeCount"), "pr-16 metric-value font-normal")}
+                className={controlClasses(fieldError("treeCount"), "pl-10 pr-16 metric-value font-normal")}
               />
             </SuffixInput>
           </FormField>
 
           {/* Average tree age */}
           <FormField id="averageAge" label="Average Tree Age" required error={fieldError("averageAge")}>
-            <SuffixInput suffix="years">
+            <SuffixInput suffix="years" icon={Hourglass}>
               <input
                 id="averageAge"
                 type="number"
@@ -301,14 +356,14 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
                 onBlur={() => handleBlur("averageAge")}
                 aria-invalid={Boolean(fieldError("averageAge"))}
                 aria-describedby={fieldError("averageAge") ? "averageAge-error" : undefined}
-                className={controlClasses(fieldError("averageAge"), "pr-16 metric-value font-normal")}
+                className={controlClasses(fieldError("averageAge"), "pl-10 pr-16 metric-value font-normal")}
               />
             </SuffixInput>
           </FormField>
 
           {/* Average trunk diameter */}
           <FormField id="averageDiameter" label="Average Trunk Diameter (DBH)" required error={fieldError("averageDiameter")}>
-            <SuffixInput suffix="cm">
+            <SuffixInput suffix="cm" icon={Ruler}>
               <input
                 id="averageDiameter"
                 type="number"
@@ -320,7 +375,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
                 onBlur={() => handleBlur("averageDiameter")}
                 aria-invalid={Boolean(fieldError("averageDiameter"))}
                 aria-describedby={fieldError("averageDiameter") ? "averageDiameter-error" : undefined}
-                className={controlClasses(fieldError("averageDiameter"), "pr-12 metric-value font-normal")}
+                className={controlClasses(fieldError("averageDiameter"), "pl-10 pr-12 metric-value font-normal")}
               />
             </SuffixInput>
           </FormField>
@@ -328,6 +383,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
           {/* Tree type/category */}
           <FormField id="treeType" label="Tree Type / Category" error={fieldError("treeType")}>
             <div className="relative">
+              <LeadingIcon icon={TreeDeciduous} />
               <select
                 id="treeType"
                 value={form.treeType}
@@ -335,7 +391,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
                 onBlur={() => handleBlur("treeType")}
                 aria-invalid={Boolean(fieldError("treeType"))}
                 aria-describedby={fieldError("treeType") ? "treeType-error" : undefined}
-                className={controlClasses(fieldError("treeType"), "pr-10 appearance-none cursor-pointer")}
+                className={controlClasses(fieldError("treeType"), "pl-10 pr-10 appearance-none cursor-pointer")}
               >
                 {TREE_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -407,9 +463,24 @@ function SectionLegend({ icon, title, hint }: { icon: React.ReactNode; title: st
   );
 }
 
-function SuffixInput({ suffix, children }: { suffix: string; children: React.ReactNode }) {
+const FIELDSET_CLASSES =
+  "glass-light rounded-2xl p-5 shadow-soft transition-[box-shadow,border-color] duration-300 focus-within:border-secondary/60 focus-within:shadow-glow sm:p-6";
+
+type IconType = React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" }>;
+
+/** Decorative icon inside the left edge of a control; turns green on focus. */
+function LeadingIcon({ icon: Icon }: { icon: IconType }) {
+  return (
+    <span className="pointer-events-none absolute left-3.5 top-1/2 z-[1] -translate-y-1/2 text-charcoal/40 transition-colors duration-200 [:focus-within>&]:text-primary-light" aria-hidden="true">
+      <Icon className="h-4 w-4" aria-hidden="true" />
+    </span>
+  );
+}
+
+function SuffixInput({ suffix, icon, children }: { suffix: string; icon?: IconType; children: React.ReactNode }) {
   return (
     <div className="relative">
+      {icon && <LeadingIcon icon={icon} />}
       {children}
       <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-medium text-charcoal/65" aria-hidden="true">
         {suffix}

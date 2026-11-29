@@ -7,29 +7,24 @@
  * be dismissed and is rendered outside every animation wrapper.
  *
  * Motion: the equation terms slide in, a "forest grid" of dots fills in to
- * show the planting requirement (one dot per TREES_PER_DOT trees, so the dot
- * count stays small), and the growth timeline line draws as it scrolls past
+ * show the planting requirement (shared components/restoration/PlantingGrid,
+ * one dot per several trees so the dot count stays small), and the growth timeline line draws as it scrolls past
  * while trees grow at each stage. Reduced motion shows the final state.
  */
 
 "use client";
 
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, type Variants } from "motion/react";
+import { motion, useReducedMotion, useScroll } from "motion/react";
 import { AlertTriangle } from "lucide-react";
 import { usePrefersReducedMotion } from "@/components/motion";
+import { PlantingGrid } from "@/components/restoration/PlantingGrid";
 import { EXAMPLE_RESULT } from "@/lib/data/example-scenario";
 import { SectionHeading } from "./SectionHeading";
 import { EASE_OUT, IN_VIEW, tx } from "./home-motion";
 
 const { restorationTarget, survivalRate, initialPlantingRequirement, derivation } =
   EXAMPLE_RESULT.restoration;
-
-/** Rendering scale for the forest grid: keeps the dot count small for performance. */
-const TREES_PER_DOT = 5;
-const TOTAL_DOTS = Math.ceil(initialPlantingRequirement / TREES_PER_DOT);
-const TARGET_DOTS = Math.ceil(restorationTarget / TREES_PER_DOT);
-const EXTRA_TREES = initialPlantingRequirement - restorationTarget;
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
@@ -98,59 +93,6 @@ function Equation() {
       <p className="mt-5 text-center text-sm text-charcoal/65">
         Illustrative example: <span className="metric-value text-primary">{derivation}</span>
       </p>
-    </div>
-  );
-}
-
-const gridVariants = (reduced: boolean | null): Variants => ({
-  hidden: {},
-  visible: { transition: reduced ? {} : { staggerChildren: 0.012, delayChildren: 0.2 } },
-});
-
-const dotVariants = (reduced: boolean | null): Variants => ({
-  hidden: { opacity: 0, scale: 0 },
-  visible: { opacity: 1, scale: 1, transition: tx(reduced, { duration: 0.35, ease: EASE_OUT }) },
-});
-
-function ForestGrid() {
-  const reduced = useReducedMotion();
-  return (
-    <div className="rounded-3xl border border-earth/15 bg-white p-6 shadow-soft md:p-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-xl text-primary">What {fmt(initialPlantingRequirement)} saplings look like</h3>
-        <p className="metric-value text-xs text-charcoal/60">1 dot = {TREES_PER_DOT} trees</p>
-      </div>
-      <motion.div
-        aria-hidden="true"
-        className="mt-6 grid grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5 sm:grid-cols-[repeat(25,minmax(0,1fr))] sm:gap-2"
-        variants={gridVariants(reduced)}
-        initial="hidden"
-        whileInView="visible"
-        viewport={IN_VIEW}
-      >
-        {Array.from({ length: TOTAL_DOTS }, (_, i) => (
-          <motion.span
-            key={i}
-            variants={dotVariants(reduced)}
-            className={`aspect-square rounded-full ${
-              i < TARGET_DOTS
-                ? "bg-linear-to-br from-secondary to-primary-light"
-                : "bg-linear-to-br from-amber/70 to-amber"
-            }`}
-          />
-        ))}
-      </motion.div>
-      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-charcoal/75">
-        <li className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full bg-primary-light" aria-hidden="true" />
-          <span className="metric-value text-primary">{fmt(restorationTarget)}</span> replace the trees removed
-        </li>
-        <li className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-full bg-amber" aria-hidden="true" />
-          <span className="metric-value text-primary">{fmt(EXTRA_TREES)}</span> extra to cover expected sapling losses (
-          {Math.round(survivalRate * 100)}% survival)
-        </li>
-      </ul>
     </div>
   );
 }
@@ -256,7 +198,11 @@ export function RestorationExample() {
         </div>
 
         <div className="mt-12">
-          <ForestGrid />
+          <PlantingGrid
+            requirement={initialPlantingRequirement}
+            target={restorationTarget}
+            survivalRate={survivalRate}
+          />
         </div>
 
         <GrowthTimeline />

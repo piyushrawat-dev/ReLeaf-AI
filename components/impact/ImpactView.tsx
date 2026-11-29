@@ -8,14 +8,21 @@
  * cards with formula expanders (factors and method taken from the report,
  * never literals), the canopy card with the PRD §11.5 disclaimer, the
  * biomass -> carbon -> CO₂e figure and the biomass method used.
+ *
+ * Showcase redesign: a dark hero band leads with the CO₂e total as a large
+ * count-up (with the trees, carbon and annual loss beside it), scenario
+ * chips stagger in, metric cards carry mini magnitude bars derived from the
+ * report's own ratios, and CarbonFlow is an animated flow diagram. The
+ * warnings block and the canopy disclaimer stay static.
  */
 
 "use client";
 
-import { TreesIcon, CloudOff, Wind, Shrub, Leaf, MapPin, BookOpen } from "lucide-react";
+import { TreesIcon, CloudOff, Wind, Shrub, Leaf, MapPin, BookOpen, Sparkles } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
-import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { ParticleField } from "@/components/motion/ParticleField";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 import { AnalysisGate } from "@/components/screen/AnalysisGate";
 import { CarbonFlow } from "@/components/impact/CarbonFlow";
@@ -37,6 +44,66 @@ function methodText(report: ImpactReport): string {
   return `${biomassEquation}${density}. Source: ${source}`;
 }
 
+const pct = (ratio: number) => `${(ratio * 100).toLocaleString("en-IN", { maximumFractionDigits: 1 })}%`;
+
+/** Dark hero band: the CO₂e total as the lead figure. */
+function ImpactHero({ report }: { report: ImpactReport }) {
+  const side = [
+    { label: "Trees removed", value: report.treeCount, unit: "trees", decimals: 0 },
+    { label: "Carbon stock", value: report.carbon.total_tonnes, unit: "t C", decimals: 1 },
+    { label: "Annual sequestration loss", value: report.sequestration.annualLossCO2e_tonnes, unit: "t CO₂e/yr", decimals: 2 },
+  ];
+  return (
+    <section
+      aria-labelledby="impact-hero-title"
+      className="bg-aurora relative mb-8 overflow-hidden rounded-3xl p-6 text-white shadow-lift sm:p-8 md:p-10"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="aurora-blob animate-aurora -right-20 -top-24 h-72 w-72 bg-secondary/30" />
+        <div className="aurora-blob animate-aurora-slow -bottom-28 left-1/4 h-64 w-96 bg-amber/15" />
+        <div className="bg-grain absolute inset-0" />
+        <ParticleField variant="firefly" count={14} className="absolute inset-0" />
+      </div>
+      <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-end">
+        <div>
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-secondary-light ring-1 ring-white/10">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Headline estimate
+          </p>
+          <h2 id="impact-hero-title" className="mt-4 font-body text-base font-medium text-white/80 md:text-lg">
+            Estimated CO₂ equivalent stored in these trees
+          </h2>
+          <p className="mt-2 flex flex-wrap items-baseline gap-x-3">
+            <AnimatedNumber
+              value={report.co2e.total_tonnes}
+              decimals={1}
+              duration={2}
+              srSuffix="tonnes CO₂e"
+              className="metric-value text-5xl leading-none text-white sm:text-6xl md:text-7xl"
+            />
+            <span className="text-lg text-secondary-light" aria-hidden="true">tonnes CO₂e</span>
+          </p>
+          <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-amber">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber" aria-hidden="true" />
+            Estimated · Model-based
+          </p>
+        </div>
+        <ul className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          {side.map((item) => (
+            <li key={item.label} className="glass-dark rounded-2xl px-4 py-3">
+              <p className="text-xs text-white/70">{item.label}</p>
+              <p className="mt-0.5 flex items-baseline gap-1.5">
+                <AnimatedNumber value={item.value} decimals={item.decimals} srSuffix={item.unit} className="metric-value text-xl text-white" />
+                <span className="text-xs text-white/65" aria-hidden="true">{item.unit}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function ImpactView() {
   return (
     <AnalysisGate subject="impact estimates">
@@ -51,19 +118,22 @@ export function ImpactView() {
 
         return (
           <>
-            {/* Scenario summary */}
-            <Reveal immediate delay={0.2}>
-              <ul aria-label="Scenario" className="mb-8 flex flex-wrap gap-2">
-                {scenario.map((item, i) => (
-                  <li
-                    key={item}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-earth/15 bg-white/80 px-3 py-1.5 text-xs font-medium text-charcoal/70 backdrop-blur-sm"
-                  >
-                    {i === 0 && <MapPin className="h-3 w-3 text-primary-light" aria-hidden="true" />}
-                    {item}
-                  </li>
-                ))}
-              </ul>
+            {/* Scenario summary: chips stagger in */}
+            <RevealGroup as="ul" immediate delay={0.2} stagger={0.07} aria-label="Scenario" className="mb-6 flex flex-wrap gap-2">
+              {scenario.map((item, i) => (
+                <RevealItem
+                  as="li"
+                  key={item}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-earth/15 bg-white/85 px-3 py-1.5 text-xs font-medium text-charcoal/75 shadow-soft backdrop-blur-sm"
+                >
+                  {i === 0 && <MapPin className="h-3 w-3 text-primary-light" aria-hidden="true" />}
+                  {item}
+                </RevealItem>
+              ))}
+            </RevealGroup>
+
+            <Reveal immediate delay={0.3}>
+              <ImpactHero report={report} />
             </Reveal>
 
             {/* PRD §18 extreme values: soft warnings, never blocking. Not animated. */}
@@ -96,6 +166,10 @@ export function ImpactView() {
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
                   icon={<Leaf className="h-5 w-5" />}
+                  magnitude={{
+                    ratio: report.carbon.carbonFraction,
+                    caption: `${pct(report.carbon.carbonFraction)} of ${fmt(report.biomass.total_tonnes)} t dry biomass`,
+                  }}
                 />
               </RevealItem>
 
@@ -118,6 +192,10 @@ export function ImpactView() {
                   confidenceNote="Estimated · Approximate"
                   formulaTooltip={sequestrationFormula(report)}
                   icon={<Wind className="h-5 w-5" />}
+                  magnitude={{
+                    ratio: report.sequestration.sequestrationFactor,
+                    caption: `Sequestration factor ${pct(report.sequestration.sequestrationFactor)} of the carbon stock per year`,
+                  }}
                 />
               </RevealItem>
             </RevealGroup>

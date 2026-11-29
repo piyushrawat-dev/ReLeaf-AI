@@ -81,6 +81,8 @@ interface RevealGroupProps {
   delay?: number;
   immediate?: boolean;
   as?: RevealTag;
+  /** Accessible name, e.g. for a list of chips */
+  "aria-label"?: string;
 }
 
 const groupVariants = (stagger: number, delay: number): Variants => ({
@@ -105,6 +107,7 @@ export function RevealGroup({
   delay = 0,
   immediate = false,
   as = "div",
+  "aria-label": ariaLabel,
 }: RevealGroupProps) {
   const prefersReducedMotion = useReducedMotion();
   const MotionTag = motion[as];
@@ -115,6 +118,7 @@ export function RevealGroup({
     return (
       <MotionTag
         className={className}
+        aria-label={ariaLabel}
         variants={groupVariants(0, 0)}
         initial="hidden"
         animate="visible"
@@ -127,6 +131,7 @@ export function RevealGroup({
   return (
     <MotionTag
       className={className}
+      aria-label={ariaLabel}
       variants={groupVariants(stagger, delay)}
       initial="hidden"
       {...(immediate

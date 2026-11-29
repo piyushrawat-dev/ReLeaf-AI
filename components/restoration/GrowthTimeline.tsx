@@ -11,6 +11,10 @@
  * insets are derived from the stage count through CSS variables.
  * `stages` defaults to the engine's RESTORATION_STAGES; the Restoration
  * screen passes the stages returned by /api/analyze.
+ *
+ * Showcase redesign: each plant springs up from the soil in turn (outer
+ * group scales 0 to 1, inner group holds the stage scale), the stage marker
+ * gets a soft pulse ring, and the cards lift on hover.
  */
 
 "use client";
@@ -32,10 +36,24 @@ export function plantScale(i: number, n: number): number {
   return MIN_PLANT_SCALE + ((1 - MIN_PLANT_SCALE) * i) / (n - 1);
 }
 
-function Plant({ scale }: { scale: number }) {
-  // One drawing, scaled per stage: trunk + layered crown.
+function Plant({ scale, delay }: { scale: number; delay: number }) {
+  const prefersReducedMotion = useReducedMotion();
+  // One drawing, scaled per stage: trunk + layered crown. The outer group
+  // springs up from the soil; the inner group holds the stage scale.
   return (
     <svg viewBox="0 0 48 48" className="h-12 w-12" aria-hidden="true">
+      <motion.g
+        data-noscript-reveal=""
+        style={{ transformOrigin: "24px 46px" }}
+        initial={{ scale: 0 }}
+        {...(prefersReducedMotion
+          ? { animate: { scale: 1 }, transition: { duration: 0 } }
+          : {
+              whileInView: { scale: 1 },
+              viewport: { once: true, margin: "0px 0px -10% 0px" },
+              transition: { delay, duration: 0.9, ease: [0.34, 1.56, 0.64, 1] as const },
+            })}
+      >
       <g style={{ transform: `scale(${scale})`, transformOrigin: "24px 46px" }}>
         <path d="M24 46V26" stroke="#7A5A3F" strokeWidth="3" strokeLinecap="round" />
         <path d="M24 34c-5-1-8-4-9-8 5 0 8 2 9 8Z" fill="#74C69D" />
@@ -44,6 +62,7 @@ function Plant({ scale }: { scale: number }) {
         {scale >= 0.8 && <circle cx="18" cy="21" r="7" fill="#74C69D" opacity="0.85" />}
         {scale >= 1 && <circle cx="31" cy="20" r="7" fill="#1B4332" opacity="0.85" />}
       </g>
+      </motion.g>
     </svg>
   );
 }
@@ -83,12 +102,15 @@ export function GrowthTimeline({ stages = RESTORATION_STAGES }: GrowthTimelinePr
         {stages.map((stage, i) => (
           <motion.li
             key={stage.title}
-            className="flex gap-4 sm:flex-col sm:items-center sm:text-center"
+            className="group flex gap-4 rounded-2xl transition-colors duration-300 sm:flex-col sm:items-center sm:px-3 sm:pb-3 sm:text-center sm:hover:bg-mist/60"
             initial={{ opacity: 0, y: 16 }}
             {...enter({ opacity: 1, y: 0 }, 0.25 + i * 0.3)}
           >
-            <span className="relative flex h-12 w-12 shrink-0 items-end justify-center rounded-full border border-secondary/30 bg-white shadow-soft">
-              <Plant scale={plantScale(i, stages.length)} />
+            <span className="relative flex h-12 w-12 shrink-0 items-end justify-center rounded-full border border-secondary/30 bg-white shadow-soft transition-transform duration-300 group-hover:-translate-y-1">
+              <span aria-hidden="true" className="animate-pulse-ring absolute inset-0 rounded-full bg-secondary/25" style={{ animationDelay: `${i * 0.4}s` }} />
+              <span className="relative">
+                <Plant scale={plantScale(i, stages.length)} delay={0.45 + i * 0.3} />
+              </span>
             </span>
             <div>
               <p className="metric-value text-xs text-primary-light">{stage.when}</p>

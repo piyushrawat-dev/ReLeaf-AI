@@ -259,6 +259,40 @@ body {
   to { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
+/* Analysis screens (showcase FEAT-003) */
+@keyframes flow-dash {
+  to { stroke-dashoffset: -20; }
+}
+
+@keyframes node-pulse {
+  0%, 100% { transform: scale(0.85); opacity: 0.55; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+
+@keyframes icon-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-6deg); }
+}
+
+/* Dashed connector whose dashes stream along the path (SVG stroke) */
+.flow-stream {
+  stroke-dasharray: 4 6;
+  animation: flow-dash 0.9s linear infinite;
+}
+
+/* Pulsing node for the AI "thinking" visual; set animation-delay inline */
+.node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: node-pulse 1.8s ease-in-out infinite;
+}
+
+/* Icon tile that bobs gently while its card is hovered */
+.group:hover .icon-bob,
+.group\/spotlight:hover .icon-bob {
+  animation: icon-bob 1.2s ease-in-out infinite;
+}
+
 /* Aurora / mesh gradient: dark forest-night canvas with drifting glows.
    Put .aurora-blob children inside for extra motion, or use as is. */
 .bg-aurora {
@@ -483,6 +517,9 @@ body {
   .marquee-track,
   .aurora-blob,
   .bg-shimmer,
+  .flow-stream,
+  .node-pulse,
+  .icon-bob,
   .border-glow::before {
     animation: none !important;
   }
