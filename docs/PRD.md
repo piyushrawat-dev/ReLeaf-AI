@@ -368,7 +368,7 @@ The MVP does not make location-specific species recommendations, because it has 
 
 ### 14.2 Providers
 
-The provider is chosen with `AI_PROVIDER`: `mock` (default, offline), `granite` (any OpenAI-compatible endpoint serving a Granite model) or `watsonx` (IBM watsonx.ai, default model `ibm/granite-3-3-8b-instruct`). See architecture.md §6 and §8.
+The provider is chosen with `AI_PROVIDER`: `mock` (default, offline) or `bedrock` (Amazon Bedrock Converse API, default model `amazon.nova-lite-v1:0`, configurable with `AI_MODEL_ID`). See architecture.md §6 and §8.
 
 ---
 
@@ -676,7 +676,7 @@ This separation is central to the product's transparency and Responsible AI desi
 - [x] Impact calculations work, with formulas and sources visible
 - [x] Restoration calculation works, with derivation and equivalence disclaimer
 - [x] Location is captured and used for considerations
-- [x] AI explanation works through a provider interface, with mock, Granite and watsonx options and a static fallback
+- [x] AI explanation works through a provider interface, with mock and Amazon Bedrock options and a static fallback
 - [x] Responsible AI page exists
 - [x] Five test scenarios behave as specified and are covered by unit tests
 - [ ] Screenshots captured for the submission

@@ -31,7 +31,7 @@ It supports **SDG 15 (Life on Land)** and **SDG 13 (Climate Action)**. It is a p
 - **Deterministic calculation engine** (`lib/calculations/`): biomass, carbon, CO₂e, annual sequestration loss and canopy area, using published allometric equations where available. Every coefficient lives in one file with its source.
 - **Impact dashboard** with formula panels on every metric, the biomass method used, a biomass to carbon to CO₂e chart, and soft "please verify" warnings for unusual inputs.
 - **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`), a multi-year timeline and location considerations.
-- **AI explanation** from a pluggable provider (offline mock, any OpenAI-compatible Granite endpoint, or IBM watsonx.ai). The AI output is validated against a schema, retried once if malformed, and replaced with a static fallback on any failure. The calculated results never depend on the AI.
+- **AI explanation** from a pluggable provider (offline mock or Amazon Bedrock models through the Converse API). The AI output is validated against a schema, retried once if malformed, and replaced with a static fallback on any failure. The calculated results never depend on the AI.
 - **Responsible AI page** covering fairness, transparency, ethics, privacy, human oversight and uncertainty.
 - **No database, no accounts.** The latest analysis is kept in the browser's `sessionStorage` only.
 
@@ -75,20 +75,19 @@ npm start
 
 Set these in `.env.local` (see `.env.example`). Never commit real keys. All variables are read on the server only.
 
-| Variable | Values | mock | granite | watsonx |
-|---|---|---|---|---|
-| `AI_PROVIDER` | `mock`, `granite` or `watsonx`. Unset or empty means `mock`. | `mock` | `granite` | `watsonx` |
-| `AI_API_KEY` | API key | not used | optional, sent as `Authorization: Bearer <key>` | **required**: IBM Cloud API key, exchanged for an IAM token |
-| `AI_ENDPOINT` | Base URL | not used | **required**: base URL that serves `/chat/completions`, for example `http://localhost:11434/v1` (Ollama) | **required**: regional watsonx.ai URL, for example `https://us-south.ml.cloud.ibm.com` |
-| `AI_MODEL_ID` | Model id | not used | optional, default `granite3.3:8b` | optional, default `ibm/granite-3-3-8b-instruct` |
-| `AI_PROJECT_ID` | watsonx.ai project id | not used | not used | **required** |
+| Variable | Values | mock | bedrock |
+|---|---|---|---|
+| `AI_PROVIDER` | `mock` or `bedrock`. Unset or empty means `mock`. | `mock` | `bedrock` |
+| `AWS_REGION` | AWS region, for example `us-east-1` (`AWS_DEFAULT_REGION` is used when unset) | not used | **required** |
+| `AI_MODEL_ID` | Bedrock model ID, inference profile ID or ARN | not used | optional, default `amazon.nova-lite-v1:0` |
+| AWS credentials | standard AWS credential chain: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN`, `AWS_PROFILE`, or an attached IAM role | not used | **required** |
 
 Provider details:
 
 - **mock**: deterministic, offline explanation built from the calculated numbers. Use it for demos and tests.
-- **granite**: `POST {AI_ENDPOINT}/chat/completions` (OpenAI-compatible) with `response_format: { type: "json_object" }`, temperature 0.2.
-- **watsonx**: exchanges `AI_API_KEY` at `https://iam.cloud.ibm.com/identity/token`, then calls `POST {AI_ENDPOINT}/ml/v1/text/chat?version=2025-02-11` with `model_id`, `project_id`, `max_completion_tokens` and a JSON response format.
-- Every provider HTTP request has a 15 second timeout. The watsonx IAM token is cached in server memory until 5 minutes before it expires, so a retry does not repeat the key exchange. The worst case before fallback is about 45 seconds; the route sets `maxDuration = 60` and the browser gives up after 55 seconds. A missing required variable, an HTTP error, a timeout, malformed output or an unknown `AI_PROVIDER` value all produce the static fallback explanation. The calculated results are unaffected.
+- **bedrock**: sends a [Converse](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html) request with `@aws-sdk/client-bedrock-runtime` (system prompt, one user message with the JSON payload, `maxTokens: 1200`, `temperature: 0.2`). Any Converse-capable model works, for example Amazon Nova (`amazon.nova-lite-v1:0`, `us.amazon.nova-lite-v1:0`) or Anthropic Claude (`anthropic.claude-3-5-haiku-20241022-v1:0`). The model must be available to your account in `AWS_REGION`, and cross-region inference profiles (IDs starting with `us.`, `eu.` or `apac.`) are required for some models.
+- **IAM permission**: Converse is authorized by `bedrock:InvokeModel`. Grant it on the foundation model ARN (for example `arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0`) and, when you use an inference profile, on the profile ARN and the foundation model ARN in every region the profile routes to.
+- Every Bedrock request has a 15 second timeout and the SDK client is created with `maxAttempts: 1`, so the only retry is the one in `lib/ai/explain.ts`. The worst case before fallback is about 30 seconds; the route sets `maxDuration = 60` and the browser gives up after 55 seconds. Credentials are resolved by the AWS SDK and are never read, logged or returned by app code. A missing required variable, an HTTP error, a timeout, malformed output or an unknown `AI_PROVIDER` value all produce the static fallback explanation. The calculated results are unaffected.
 
 ## Scripts
 
@@ -285,7 +284,7 @@ Response `200` (success):
 }
 ```
 
-Response `200` (fallback, for example `AI_PROVIDER=watsonx` without credentials):
+Response `200` (fallback, for example `AI_PROVIDER=bedrock` without `AWS_REGION` or credentials):
 
 ```json
 {
@@ -300,7 +299,7 @@ Response `400`: invalid JSON (`"Invalid JSON body."`), a body without `input` (`
 
 Response `429`: more than 10 valid requests per minute from one client IP. The body has the fallback shape with `error` set to "Too many AI explanation requests. Please wait a minute and try again. Your calculated results are complete and unaffected.", and a `Retry-After` header gives the seconds until the window resets.
 
-`source` is `mock`, `granite`, `watsonx` or `fallback`.
+`source` is `mock`, `bedrock` or `fallback`.
 
 ## Project structure
 
@@ -330,8 +329,8 @@ ReLeaf-AI/
 ├── lib/
 │   ├── calculations/              # constants, biomass, carbon, co2e, sequestration, canopy,
 │   │                              # restoration, considerations, warnings, index (analyzeScenario)
-│   ├── ai/                        # provider (interface + getProvider), mock-provider, granite-provider
-│   │                              # (granite + watsonx), prompt, schema, explain, fallback, index
+│   ├── ai/                        # provider (interface + getProvider), mock-provider, bedrock-provider
+│   │                              # (Amazon Bedrock Converse), prompt, schema, explain, fallback, index
 │   ├── state/analysis-store.ts    # sessionStorage store + useAnalysis()
 │   ├── rate-limit.ts              # in-memory per-IP limiter for /api/explain
 │   ├── validation/input-schema.ts # shared Zod schema
@@ -361,12 +360,12 @@ Vitest runs 102 tests in a Node environment, with no network access:
 | `tests/rate-limit.test.ts` | Limiter window reset, `Retry-After`, expiry pruning, expiry after a backwards clock step, 10,000-key cap, `clientKey` header precedence |
 | `tests/ai/prompt-schema.test.ts` | System prompt matches PRD §15 exactly, user payload, PRD §16 schema |
 | `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
-| `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, IAM token caching, Granite requests (mocked `fetch`) |
+| `tests/ai/providers.test.ts` | Provider selection, Bedrock Converse request shape, timeout signal, region and model settings, error wrapping, per-region client cache (fake client, no network) |
 | `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout, browsers without `AbortSignal.any` |
 | `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
 | `tests/smoke.test.ts` | Test runner sanity check |
 
-The live Granite and watsonx providers are tested only with a mocked `fetch`. Run the app with real credentials to check them end to end.
+The Bedrock provider is tested only with a fake client. Run the app with real AWS credentials to check it end to end.
 
 ## Responsible AI
 
@@ -384,7 +383,7 @@ The live Granite and watsonx providers are tested only with a mocked `fetch`. Ru
 - Wood densities for three categories, the 0.03 sequestration rate, the crown-diameter model, the 80% survival rate and the 5–10 year horizon are planning assumptions.
 - Location context is limited to a list of Indian states and union territories and simple area-type notes. There is no GIS, satellite data or species database, and the app never names specific species.
 - Only the latest analysis is kept, in `sessionStorage`. Going back to `/analyze` starts with an empty form, and there is no scenario history or comparison view.
-- The watsonx and Granite providers have been verified with mocked responses only.
+- The Bedrock provider has been verified with mocked responses only.
 - Only the structured `restoration_summary` numbers in the AI output are overwritten with engine values. Numbers a live model writes inside the headline, explanation, key impacts, recommendations or assumptions are not checked, so a model could round or misquote a figure there. The calculated values on the Impact and Restoration screens are always the reference.
 - `/api/explain` has no authentication. Its rate limit (10 valid requests per minute per IP) is kept in memory per server instance and keys on the first `X-Forwarded-For` entry, which a client can spoof unless the hosting proxy overwrites it. The limiter tracks at most 10,000 clients and evicts the oldest past that, so spoofed keys cannot exhaust memory, but they can still bypass the limit. Before enabling a paid provider on a public URL, put a shared rate limiter or authentication in front of the endpoint.
 

@@ -28,7 +28,7 @@ In code this means:
 | UI | React 19.2.8, Tailwind CSS v4 (tokens in `app/globals.css`), motion 14 (`motion/react`), lucide-react icons |
 | Server | Next.js Route Handlers (`app/api/*/route.ts`) using the Web `Request` and `Response.json` APIs |
 | Validation | Zod 4, one schema shared by client and server (`lib/validation/input-schema.ts`) |
-| AI | `AIProvider` interface with mock, Granite (OpenAI-compatible) and IBM watsonx.ai implementations |
+| AI | `AIProvider` interface with mock and Amazon Bedrock (Converse API, `@aws-sdk/client-bedrock-runtime`) implementations |
 | State | Browser `sessionStorage` plus an in-memory cache, read with `useSyncExternalStore` |
 | Tests | Vitest 5 in a Node environment (`vitest.config.ts`, tests under `tests/**/*.test.ts`) |
 
@@ -109,7 +109,7 @@ lib/calculations/              pure engine, no framework or AI imports
 lib/ai/
   provider.ts                  AIProvider interface, ProviderName, getProvider(env)
   mock-provider.ts             deterministic offline explanation
-  granite-provider.ts          GraniteProvider (OpenAI-compatible) and WatsonxProvider (IAM + text/chat)
+  bedrock-provider.ts          BedrockProvider (Bedrock Runtime Converse API), per-region client cache
   prompt.ts                    PRD_SYSTEM_PROMPT (PRD §15 verbatim), OUTPUT_INSTRUCTION, SYSTEM_PROMPT,
                                RETRY_REMINDER, buildUserPayload
   schema.ts                    aiExplanationSchema (PRD §16), compile-time match with AIExplanation
@@ -174,7 +174,7 @@ Strings must be non-empty after trimming and numbers must be finite and non-nega
 ### 6.3 Provider interface
 
 ```ts
-export type ProviderName = "mock" | "granite" | "watsonx";
+export type ProviderName = "mock" | "bedrock";
 
 export interface AIProvider {
   readonly name: ProviderName;
@@ -183,17 +183,16 @@ export interface AIProvider {
 }
 ```
 
-`generate()` returns raw model text. Providers are thin HTTP adapters; JSON extraction, validation, retry and fallback live once in `explain.ts` so every provider is treated the same way.
+`generate()` returns raw model text. Providers are thin SDK adapters; JSON extraction, validation, retry and fallback live once in `explain.ts` so every provider is treated the same way.
 
 | Provider | Class | Request |
 |---|---|---|
 | `mock` | `MockProvider` | none; builds a schema-valid explanation from the payload |
-| `granite` | `GraniteProvider` | `POST {AI_ENDPOINT}/chat/completions`, body `{ model, messages, max_tokens: 1200, temperature: 0.2, response_format: { type: "json_object" } }`, optional `Authorization: Bearer {AI_API_KEY}` |
-| `watsonx` | `WatsonxProvider` | `POST https://iam.cloud.ibm.com/identity/token` (API key grant), then `POST {AI_ENDPOINT}/ml/v1/text/chat?version=2025-02-11` with `{ model_id, project_id, messages, max_completion_tokens: 1200, temperature: 0.2, response_format }` |
+| `bedrock` | `BedrockProvider` | `ConverseCommand` ([Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html)) with `{ modelId, system: [{ text: systemPrompt }], messages: [{ role: "user", content: [{ text: JSON.stringify(payload) }] }], inferenceConfig: { maxTokens: 1200, temperature: 0.2 } }` |
 
-Both live providers read `choices[0].message.content`, use a 15 second `AbortSignal.timeout` per HTTP request, and throw descriptive errors that never include the API key. Missing required variables throw inside `generate()` before any request is made.
+`BedrockProvider` joins the text blocks of `output.message.content` and throws if they are empty. Each request carries a 15 second `AbortSignal.timeout`. A missing `AWS_REGION` (and `AWS_DEFAULT_REGION`) throws inside `generate()` before any request is made. `AI_MODEL_ID` accepts a model ID, an inference profile ID or an ARN and defaults to `amazon.nova-lite-v1:0`. SDK errors are rethrown as `Bedrock request failed: <error name> (HTTP <status>).`, without the SDK message or any credential.
 
-`WatsonxProvider` caches the IAM token in a module-level map keyed by API key until 5 minutes before `expires_in`. A token without `expires_in` is used once. A failed chat call drops the cached token. With the cache, the worst case before fallback is one IAM exchange plus two chat attempts, about 45 seconds.
+One `BedrockRuntimeClient` per region is cached in a module-level map and created with `{ region, maxAttempts: 1 }`, so SDK internal retries do not add to the single retry in `explain.ts`. Credentials come from the default AWS credential provider chain; app code never reads them. The worst case before fallback is two Converse attempts, about 30 seconds.
 
 ### 6.4 Pipeline (`explainAnalysis`)
 
@@ -223,16 +222,18 @@ Only the structured restoration numbers are overwritten. Figures inside the free
 
 ```text
 .env.local
-  AI_PROVIDER=mock        # mock | granite | watsonx (unset or empty means mock)
-  AI_API_KEY=             # watsonx: required IBM Cloud API key; granite: optional bearer token
-  AI_ENDPOINT=            # granite and watsonx: required base URL
-  AI_MODEL_ID=            # optional; defaults granite3.3:8b / ibm/granite-3-3-8b-instruct
-  AI_PROJECT_ID=          # watsonx: required
+  AI_PROVIDER=mock        # mock | bedrock (unset or empty means mock)
+  AWS_REGION=             # bedrock: required, e.g. us-east-1 (falls back to AWS_DEFAULT_REGION)
+  AI_MODEL_ID=            # bedrock: optional model ID, inference profile ID or ARN; default amazon.nova-lite-v1:0
+  # AWS credentials: standard AWS chain (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY /
+  # AWS_SESSION_TOKEN, AWS_PROFILE, or an attached IAM role)
 ```
 
 - `getProvider(env)` reads `AI_PROVIDER` per request. An unknown value throws; the route catches it and returns the fallback, so a typo is visible as "explanation unavailable" rather than silently serving mock text.
 - Environment variables are read only in server code. Nothing is exposed with `NEXT_PUBLIC_`.
-- `app/api/explain/route.ts` sets `export const maxDuration = 60` so hosts that honour the route segment config allow the watsonx worst case (about 45 seconds).
+- `app/api/explain/route.ts` sets `export const maxDuration = 60` so hosts that honour the route segment config allow the Bedrock worst case (about 30 seconds).
+- The Bedrock identity needs `bedrock:InvokeModel` (Converse uses this permission) on the foundation model ARN and, for inference profiles, on the profile ARN as well. The model must be available to the account in `AWS_REGION`.
+- `@aws-sdk/client-bedrock-runtime` is imported only from server code (`lib/ai/bedrock-provider.ts`, reached through the `/api/explain` route handler), so it is never part of a client bundle.
 - `/api/explain` is unauthenticated. `explainRateLimiter` allows 10 valid requests per client IP per minute, keyed on the first `X-Forwarded-For` entry (then `X-Real-IP`). The state is in memory, per server instance, and the header can be spoofed unless the proxy overwrites it. Expired windows are removed from the front of the map on each request, and the map is capped at 10,000 live keys (`DEFAULT_MAX_KEYS`) by evicting the oldest, so a flood of spoofed keys cannot grow memory without bound. An evicted client's count restarts. A public deployment with a paid provider needs a shared limiter or authentication in front of the route.
 - Build with `npm run build`, serve with `npm start`. Any Node.js host that runs Next.js 16 works (Node 20.9 or newer). Pages are static; the two API routes are dynamic.
 - `lib/calculations/` has no framework dependencies, so it can be moved into a separate package or service later without changes.
@@ -273,7 +274,7 @@ Client behaviour:
 | Engine details | `tests/calculations/engine.test.ts` | Carbon chain, restoration rounding, considerations, warnings (including age 0), determinism |
 | Prompt and schema | `tests/ai/prompt-schema.test.ts` | Prompt equals the PRD §15 block, payload contents, PRD §16 schema |
 | AI pipeline | `tests/ai/explain.test.ts` | Retry once, fallback, overwrite of restoration numbers, JSON extraction |
-| Providers | `tests/ai/providers.test.ts` | `getProvider`, watsonx IAM and chat request shape, IAM token caching, Granite request shape, missing variables |
+| Providers | `tests/ai/providers.test.ts` | `getProvider`, Bedrock Converse request shape, abort signal, `AI_MODEL_ID` and region handling, error wrapping, per-region client with `maxAttempts: 1` |
 | Endpoints | `tests/api/analyze.test.ts`, `tests/api/explain.test.ts` | Status codes, recomputation on the server, fallback for unknown or unconfigured providers, 429 rate limit |
 | Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication, client timeout, browsers without `AbortSignal.any`, synchronous fetch errors |
 | Rate limit | `tests/rate-limit.test.ts` | Window reset, `Retry-After`, expiry pruning, expiry after a backwards clock step, key cap under a flood of keys, `clientKey` header precedence |

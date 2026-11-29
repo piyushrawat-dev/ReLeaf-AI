@@ -136,7 +136,7 @@ A Server Component (`app/page.tsx`) composing client sections from `components/h
 ### Screen 4: Explanation (`/explanation`)
 
 - Title "What This Means", subtitle "AI-generated interpretation of your calculated results", plus the numbers/words legend.
-- `AIExplanationPanel` on the AI surface: headline, explanation, Key Impacts, Recommendations, and amber-titled Assumptions and Limitations lists, with a source note (for example "Demo provider (sample text, not a live AI model)", "IBM Granite", "IBM watsonx.ai (Granite)").
+- `AIExplanationPanel` on the AI surface: headline, explanation, Key Impacts, Recommendations, and amber-titled Assumptions and Limitations lists, with a source note (for example "Demo provider (sample text, not a live AI model)", "Amazon Bedrock").
 - States:
   - Loading: spinner, "Generating explanation..." and a skeleton.
   - Fallback: amber panel "Explanation temporarily unavailable. Your calculated results above are unaffected." with a short note, the server message and "Try again".
