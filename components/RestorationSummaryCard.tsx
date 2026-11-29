@@ -20,12 +20,12 @@ import { Sprout, TreesIcon, Target, Clock, MapPin, Divide, Equal } from "lucide-
 import { AssumptionBadge } from "./AssumptionBadge";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { GrowthTimeline, type GrowthStage } from "@/components/restoration/GrowthTimeline";
-import { RESTORATION_STAGES } from "@/lib/data/placeholder";
+import { RESTORATION_STAGES, UNSUPPORTED_LOCATION_MESSAGE } from "@/lib/calculations/constants";
 import type { RestorationReport } from "@/lib/types";
 
 interface RestorationSummaryCardProps {
   report: RestorationReport;
-  /** Location considerations from AI or static fallback */
+  /** Location considerations from the calculation engine (PRD §13) */
   locationConsiderations?: string[];
   /** Whether location is unsupported (triggers PRD §18 fallback) */
   locationUnsupported?: boolean;
@@ -41,6 +41,10 @@ export function RestorationSummaryCard({
 }: RestorationSummaryCardProps) {
   const prefersReducedMotion = useReducedMotion();
   const survivalPct = Math.round(report.survivalRate * 100);
+  // The unsupported-location sentence is shown once, above the general notes.
+  const considerations = (locationConsiderations ?? []).filter(
+    (item) => item !== UNSUPPORTED_LOCATION_MESSAGE,
+  );
 
   return (
     <div className="space-y-6">
@@ -160,13 +164,14 @@ export function RestorationSummaryCard({
           </span>
           <h3 className="font-body text-sm font-semibold text-charcoal/70">Location Considerations</h3>
         </div>
-        {locationUnsupported ? (
-          <p className="text-sm italic text-charcoal/65">
-            Location-specific recommendations are unavailable for this input.
+        {locationUnsupported && (
+          <p className="mb-4 text-sm italic text-charcoal/65">
+            {UNSUPPORTED_LOCATION_MESSAGE}
           </p>
-        ) : locationConsiderations && locationConsiderations.length > 0 ? (
-          <RevealGroup as="ul" stagger={0.1} className="grid gap-3 md:grid-cols-3">
-            {locationConsiderations.map((item, i) => (
+        )}
+        {considerations.length > 0 ? (
+          <RevealGroup as="ul" stagger={0.1} className="grid gap-3 md:grid-cols-2">
+            {considerations.map((item, i) => (
               <RevealItem
                 as="li"
                 key={i}
@@ -178,9 +183,11 @@ export function RestorationSummaryCard({
             ))}
           </RevealGroup>
         ) : (
-          <p className="text-sm text-charcoal/65">
-            Location considerations will be available after analysis.
-          </p>
+          !locationUnsupported && (
+            <p className="text-sm text-charcoal/65">
+              Location considerations will be available after analysis.
+            </p>
+          )
         )}
       </Reveal>
     </div>

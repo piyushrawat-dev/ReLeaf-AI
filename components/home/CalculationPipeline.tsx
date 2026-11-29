@@ -3,7 +3,8 @@
  * tree inputs to impact metrics. PRD §11 (Calculation Model):
  * biomass -> carbon stock (× 0.47) -> CO₂e (× 44/12) -> annual
  * sequestration loss -> canopy loss. design.md §1: every value is labelled
- * as an example estimate; formulas use IBM Plex Mono.
+ * as an example estimate; formulas use IBM Plex Mono. Values and factors
+ * come from EXAMPLE_RESULT, computed by the real calculation engine.
  */
 
 "use client";
@@ -11,7 +12,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { TreeDeciduous, Atom, CloudFog, TrendingDown, Trees, type LucideIcon } from "lucide-react";
 import { AnimatedNumber, RevealGroup, RevealItem } from "@/components/motion";
-import { PLACEHOLDER_IMPACT } from "@/lib/data/placeholder";
+import { EXAMPLE_DESCRIPTION, EXAMPLE_RESULT } from "@/lib/data/example-scenario";
 import { SectionHeading } from "./SectionHeading";
 
 interface Stage {
@@ -23,20 +24,22 @@ interface Stage {
   caption: string;
 }
 
+const { impact } = EXAMPLE_RESULT;
+
 const STAGES: Stage[] = [
   {
     icon: TreeDeciduous,
     title: "Biomass",
     formula: "f(diameter, age, type)",
-    value: PLACEHOLDER_IMPACT.biomass.total_tonnes,
+    value: impact.biomass.total_tonnes,
     unit: "t",
     caption: "Allometric equations estimate how much living wood the trees hold.",
   },
   {
     icon: Atom,
     title: "Carbon stock",
-    formula: "biomass × 0.47",
-    value: PLACEHOLDER_IMPACT.carbon.total_tonnes,
+    formula: `biomass × ${impact.carbon.carbonFraction}`,
+    value: impact.carbon.total_tonnes,
     unit: "t C",
     caption: "Roughly half of dry wood is carbon, using a documented carbon fraction.",
   },
@@ -44,23 +47,23 @@ const STAGES: Stage[] = [
     icon: CloudFog,
     title: "CO₂ equivalent",
     formula: "carbon × 44/12",
-    value: PLACEHOLDER_IMPACT.co2e.total_tonnes,
+    value: impact.co2e.total_tonnes,
     unit: "t CO₂e",
     caption: "Converts stored carbon into the CO₂ it represents in the atmosphere.",
   },
   {
     icon: TrendingDown,
     title: "Sequestration loss",
-    formula: "carbon × 0.0334",
-    value: PLACEHOLDER_IMPACT.sequestration.annualLoss_tonnes,
-    unit: "t CO₂ / yr",
+    formula: `carbon × ${impact.sequestration.sequestrationFactor} × 44/12`,
+    value: impact.sequestration.annualLossCO2e_tonnes,
+    unit: "t CO₂e / yr",
     caption: "The carbon these trees would have kept absorbing every year.",
   },
   {
     icon: Trees,
     title: "Canopy loss",
     formula: "count × crown area",
-    value: PLACEHOLDER_IMPACT.canopy.total_hectares,
+    value: impact.canopy.total_hectares,
     unit: "ha",
     caption: "Approximate shade cover lost. Shown as a low-confidence estimate.",
   },
@@ -157,8 +160,8 @@ export function CalculationPipeline() {
         </RevealGroup>
 
         <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-white/50">
-          Example values for 500 tropical hardwood trees, about 25 years old, in
-          urban Pune. Simplified model estimates, not field measurements.
+          Illustrative example for {EXAMPLE_DESCRIPTION}, computed by the same
+          calculator you use. Simplified model estimates, not field measurements.
         </p>
       </div>
     </section>

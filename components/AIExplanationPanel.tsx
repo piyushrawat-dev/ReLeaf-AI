@@ -9,15 +9,17 @@
  * - Structured document layout, not a chat-bubble UI
  * - Sections reveal with a stagger (static under prefers-reduced-motion)
  * - Loading: skeleton with "Generating explanation..."
- * - Error: "Explanation temporarily unavailable — your calculated results above are unaffected."
+ * - Error: "Explanation temporarily unavailable. Your calculated results above are unaffected."
  * - Must never block numeric dashboard
+ * - Optional retry button in the error state and a source note naming the
+ *   provider, so demo (mock) output is not mistaken for a live model
  */
 
 "use client";
 
-import { Bot, Lightbulb, AlertCircle, Loader2, ListChecks, Scale, Info, Sparkles } from "lucide-react";
+import { Bot, Lightbulb, AlertCircle, Loader2, ListChecks, Scale, Info, Sparkles, RotateCcw } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
-import type { AIExplanation } from "@/lib/types";
+import type { AIExplanation, AIExplanationSource } from "@/lib/types";
 
 interface AIExplanationPanelProps {
   /** AI explanation data, null if not yet loaded */
@@ -26,7 +28,17 @@ interface AIExplanationPanelProps {
   isLoading: boolean;
   /** Error message if AI call failed */
   error?: string;
+  /** Provider that produced the explanation, shown as a small note */
+  source?: AIExplanationSource;
+  /** When set, the error state offers a "Try again" button */
+  onRetry?: () => void;
 }
+
+const SOURCE_LABELS: Record<AIExplanationSource, string> = {
+  mock: "Demo provider (sample text, not a live AI model)",
+  bedrock: "Amazon Bedrock",
+  fallback: "Static fallback",
+};
 
 /** Shared AI surface classes: keep in sync with PrincipleSection's AI card */
 const AI_SURFACE =
@@ -45,6 +57,8 @@ export function AIExplanationPanel({
   explanation,
   isLoading,
   error,
+  source,
+  onRetry,
 }: AIExplanationPanelProps) {
   // ── Loading State ──
   if (isLoading) {
@@ -81,7 +95,7 @@ export function AIExplanationPanel({
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-ink" aria-hidden="true" />
           <div>
             <p className="font-medium text-charcoal">
-              Explanation temporarily unavailable — your calculated results above are unaffected.
+              Explanation temporarily unavailable. Your calculated results above are unaffected.
             </p>
             <p className="mt-1 text-sm text-charcoal/65">
               The AI explanation service may be temporarily unavailable. All
@@ -92,6 +106,16 @@ export function AIExplanationPanel({
               <p className="mt-2 font-mono text-xs text-charcoal/65">
                 {error}
               </p>
+            )}
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl border border-primary/15 bg-white px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:border-primary/30 hover:bg-mist"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Try again
+              </button>
             )}
           </div>
         </div>
@@ -180,6 +204,11 @@ export function AIExplanationPanel({
         <RevealItem as="p" className="border-t border-secondary/20 pt-5 text-xs leading-relaxed text-charcoal/65">
           This text was written by an AI model from the calculated results. It may contain mistakes.
           The figures themselves come from the calculator, and the decision stays with you.
+          {source && (
+            <span className="mt-1 block font-medium text-primary-light">
+              Source: {SOURCE_LABELS[source]}
+            </span>
+          )}
         </RevealItem>
       </RevealGroup>
     </article>

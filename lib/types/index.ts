@@ -11,6 +11,7 @@ export type {
   SequestrationResult,
   CanopyResult,
   ImpactReport,
+  BiomassMethod,
 } from "./impact-report";
 
 export type {
@@ -22,4 +23,11 @@ export type {
   AIRestorationSummary,
   AIExplanation,
   AIExplanationResult,
+  AIExplanationSource,
 } from "./ai-explanation";
+
+export type {
+  RestorationStage,
+  LocationConsiderations,
+  AnalysisResult,
+} from "./analysis-result";

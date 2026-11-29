@@ -1,14 +1,16 @@
 /**
  * HowItWorks: the four-step ReLeaf AI flow (PRD §9 user flow, §17 screens).
  * A vertical progress line fills as the user scrolls through the steps
- * (useScroll + useTransform). Under prefers-reduced-motion the line is
- * shown fully drawn and steps render statically.
+ * (useScroll). Under prefers-reduced-motion the line is shown fully drawn
+ * and steps render statically. The line always receives the same
+ * MotionValue, so server HTML and the first client render match; reduced
+ * motion only changes the value it is driven to after mount.
  */
 
 "use client";
 
-import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useEffect, useRef } from "react";
+import { motion, useMotionValue, useReducedMotion, useScroll } from "motion/react";
 import { ClipboardList, Calculator, Sprout, Bot, type LucideIcon } from "lucide-react";
 import { Reveal } from "@/components/motion";
 import { SectionHeading } from "./SectionHeading";
@@ -56,7 +58,16 @@ export function HowItWorks() {
     target: listRef,
     offset: ["start 75%", "end 55%"],
   });
-  const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const lineScale = useMotionValue(0);
+
+  useEffect(() => {
+    if (reduced) {
+      lineScale.set(1);
+      return;
+    }
+    lineScale.set(scrollYProgress.get());
+    return scrollYProgress.on("change", (v) => lineScale.set(v));
+  }, [reduced, lineScale, scrollYProgress]);
 
   return (
     <section
@@ -86,7 +97,7 @@ export function HowItWorks() {
             aria-hidden="true"
             data-noscript-reveal=""
             className="absolute bottom-6 left-6 top-6 w-px origin-top bg-linear-to-b from-secondary to-primary-light"
-            style={{ scaleY: reduced ? 1 : lineScale }}
+            style={{ scaleY: lineScale }}
           />
 
           {STEPS.map((step, i) => {

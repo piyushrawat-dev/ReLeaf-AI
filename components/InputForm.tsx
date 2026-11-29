@@ -20,7 +20,7 @@
 import { useState, useCallback, useId, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TreesIcon, MapPin, Leaf, AlertCircle, Building2, Wheat, Blend, ChevronDown } from "lucide-react";
-import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS } from "@/lib/validation/input-schema";
+import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS, MAX_LOCATION_LENGTH } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
 import type { TreeInput } from "@/lib/types";
 
@@ -206,6 +206,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
               id="district"
               type="text"
               placeholder="e.g. Dehradun"
+              maxLength={MAX_LOCATION_LENGTH}
               value={form.district}
               onChange={(e) => updateField("district", e.target.value)}
               onBlur={() => handleBlur("district")}
@@ -466,14 +467,24 @@ function FormField({ id, label, required, suffix, error, children }: FormFieldPr
 
 // ─── Helpers ───
 
+/**
+ * Blank (or whitespace-only) numeric fields become undefined so the schema
+ * reports them as missing (PRD §18). Number("") and Number(" ") are 0, which
+ * would otherwise let an empty age pass silently.
+ */
+function parseNumberField(value: string): number | undefined {
+  const trimmed = value.trim();
+  return trimmed === "" ? undefined : Number(trimmed);
+}
+
 function parseFormToInput(form: FormState) {
   return {
     state: form.state,
     district: form.district,
     areaType: form.areaType || "urban",
-    treeCount: form.treeCount ? Number(form.treeCount) : undefined,
-    averageAge: form.averageAge ? Number(form.averageAge) : undefined,
-    averageDiameter: form.averageDiameter ? Number(form.averageDiameter) : undefined,
+    treeCount: parseNumberField(form.treeCount),
+    averageAge: parseNumberField(form.averageAge),
+    averageDiameter: parseNumberField(form.averageDiameter),
     treeType: form.treeType || "unknown_mixed",
   };
 }

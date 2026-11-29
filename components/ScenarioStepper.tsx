@@ -1,7 +1,7 @@
 /**
  * ScenarioStepper: global header and analysis step navigation
  * design.md §5: persistent nav across the 5 analysis screens, allows
- * back-navigation without losing entered data (design.md §6 rule #1).
+ * back-navigation without losing the saved analysis (design.md §6 rule 2).
  *
  * Two variants:
  * - Home (/): transparent overlay on top of the dark hero, turns solid on
