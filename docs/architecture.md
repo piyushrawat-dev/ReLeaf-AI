@@ -276,7 +276,7 @@ Client behaviour:
 | Providers | `tests/ai/providers.test.ts` | `getProvider`, watsonx IAM and chat request shape, IAM token caching, Granite request shape, missing variables |
 | Endpoints | `tests/api/analyze.test.ts`, `tests/api/explain.test.ts` | Status codes, recomputation on the server, fallback for unknown or unconfigured providers, 429 rate limit |
 | Client state | `tests/state/analysis-store.test.ts` | Storage round trip, validation, request de-duplication, client timeout, browsers without `AbortSignal.any`, synchronous fetch errors |
-| Rate limit | `tests/rate-limit.test.ts` | Window reset, `Retry-After`, expiry pruning, key cap under a flood of keys, `clientKey` header precedence |
+| Rate limit | `tests/rate-limit.test.ts` | Window reset, `Retry-After`, expiry pruning, expiry after a backwards clock step, key cap under a flood of keys, `clientKey` header precedence |
 | UI | `tests/ui/growth-timeline.test.ts` | Timeline renders 1, 3 and 5 stages |
 
 Manual end-to-end check: `AI_PROVIDER=mock npm run build && npm start`, then submit the form and walk through the five steps.

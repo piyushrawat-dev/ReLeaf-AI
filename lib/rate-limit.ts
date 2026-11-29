@@ -23,6 +23,8 @@ export const DEFAULT_MAX_KEYS = 10_000;
  * - expired windows are removed from the front until the first live one;
  * - past maxKeys live entries, the oldest is evicted (that client's count
  *   restarts, which favours availability over strictness under a key flood).
+ * The ordering only holds while Date.now() never goes backwards, so check()
+ * also expires a stale entry on access instead of relying on pruning alone.
  */
 export function createRateLimiter(
   limit: number,
@@ -43,6 +45,12 @@ export function createRateLimiter(
       pruneExpired(now);
 
       let entry = windows.get(key);
+      if (entry && entry.resetAt <= now) {
+        // Expired but not pruned: only possible if the clock stepped back and
+        // a newer entry sits in front. Drop it so the key restarts fresh.
+        windows.delete(key);
+        entry = undefined;
+      }
       if (!entry) {
         while (windows.size >= maxKeys) {
           const oldest = windows.keys().next().value;

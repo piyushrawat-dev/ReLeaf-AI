@@ -349,7 +349,7 @@ ReLeaf-AI/
 npm test
 ```
 
-Vitest runs 93 tests in a Node environment, with no network access:
+Vitest runs 102 tests in a Node environment, with no network access:
 
 | File | Covers |
 |---|---|
@@ -358,7 +358,7 @@ Vitest runs 93 tests in a Node environment, with no network access:
 | `tests/validation/input-schema.test.ts` | Invalid tree count and missing age/diameter messages, location trimming and length cap |
 | `tests/api/analyze.test.ts` | `POST /api/analyze` 200, 400 for bad input, 400 for invalid JSON |
 | `tests/api/explain.test.ts` | `POST /api/explain` success, server-side recomputation, fallback, 400 cases, 429 rate limit |
-| `tests/rate-limit.test.ts` | Limiter window reset, `Retry-After`, expiry pruning, 10,000-key cap, `clientKey` header precedence |
+| `tests/rate-limit.test.ts` | Limiter window reset, `Retry-After`, expiry pruning, expiry after a backwards clock step, 10,000-key cap, `clientKey` header precedence |
 | `tests/ai/prompt-schema.test.ts` | System prompt matches PRD §15 exactly, user payload, PRD §16 schema |
 | `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
 | `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, IAM token caching, Granite requests (mocked `fetch`) |

@@ -32,6 +32,16 @@ describe("createRateLimiter", () => {
     expect(limiter.size()).toBe(1);
   });
 
+  it("expires a window that pruning missed after a backwards clock step", () => {
+    const limiter = createRateLimiter(1, 60_000);
+    // "front" is inserted first with a later resetAt, then the clock steps back.
+    expect(limiter.check("front", 50_000).allowed).toBe(true);
+    expect(limiter.check("a", 0).allowed).toBe(true);
+    // At 60 s "a" has expired but sits behind the still-live "front" entry.
+    expect(limiter.check("a", 60_000).allowed).toBe(true);
+    expect(limiter.check("a", 60_001).allowed).toBe(false);
+  });
+
   it("caps tracked keys under a flood of distinct live keys", () => {
     const limiter = createRateLimiter(1, 60_000, 100);
     for (let i = 0; i < 1_000; i++) limiter.check(`spoofed-${i}`, i);
