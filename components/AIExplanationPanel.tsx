@@ -9,7 +9,7 @@
  * - Structured document layout, not a chat-bubble UI
  * - Sections reveal with a stagger (static under prefers-reduced-motion)
  * - Loading: skeleton with "Generating explanation..."
- * - Error: "Explanation temporarily unavailable — your calculated results above are unaffected."
+ * - Error: "Explanation temporarily unavailable. Your calculated results above are unaffected."
  * - Must never block numeric dashboard
  * - Optional retry button in the error state and a source note naming the
  *   provider, so demo (mock) output is not mistaken for a live model
@@ -96,7 +96,7 @@ export function AIExplanationPanel({
           <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-ink" aria-hidden="true" />
           <div>
             <p className="font-medium text-charcoal">
-              Explanation temporarily unavailable — your calculated results above are unaffected.
+              Explanation temporarily unavailable. Your calculated results above are unaffected.
             </p>
             <p className="mt-1 text-sm text-charcoal/65">
               The AI explanation service may be temporarily unavailable. All

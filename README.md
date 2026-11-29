@@ -1,156 +1,404 @@
-# 🌳 ReLeaf AI
+# ReLeaf AI
 
-> **Measure the Impact. Plan the Restoration.**  
-> An evidence-based ecological impact estimator and restoration planning system.
+**Measure the impact. Plan the restoration.**
 
----
+ReLeaf AI is a decision-support web app for planners, NGOs, campus teams and community users. You describe a group of trees proposed for removal. ReLeaf AI estimates the stored carbon, CO₂ equivalent, lost annual sequestration and canopy area, turns the result into a survival-adjusted restoration planting plan, and then uses an AI model to explain the numbers in plain language.
 
-## 🧭 Core Architectural Philosophy
+It supports **SDG 15 (Life on Land)** and **SDG 13 (Climate Action)**. It is a prototype for awareness and early planning. It is **not** an Environmental Impact Assessment (EIA), a forestry survey or a regulatory tool.
 
-> *"The calculator produces the numbers. The AI explains the numbers. The user makes the decision."*  
-> — PRD §25
+> The calculator produces the numbers. The AI explains the numbers. The user makes the decision.
 
-ReLeaf AI enforces a strict separation between deterministic calculations and generative AI:
-- **Calculation Engine**: Deterministic, allometric-formula-based computational module with **zero LLM dependency**.
-- **AI Explanation Layer**: Generative insight provider that interprets verified calculations and provides contextual restoration guidance, without ever computing or altering the numerical results.
+## Contents
 
----
+- [Features](#features)
+- [Routes](#routes)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [Scripts](#scripts)
+- [Calculation model](#calculation-model)
+- [API](#api)
+- [Project structure](#project-structure)
+- [Testing](#testing)
+- [Responsible AI](#responsible-ai)
+- [Limitations](#limitations)
+- [Tech stack](#tech-stack)
+- [Further documentation](#further-documentation)
 
-## ✨ Features & User Journey
+## Features
 
-ReLeaf AI is structured as a guided 5-stage ecological assessment workflow:
+- **Animated Home page** that explains the product: hero illustration, a scroll-driven four-step flow, the calculation pipeline, a worked restoration example, the core principle, target users and Responsible AI summary.
+- **Input form** with client-side validation using the same Zod schema as the server.
+- **Deterministic calculation engine** (`lib/calculations/`): biomass, carbon, CO₂e, annual sequestration loss and canopy area, using published allometric equations where available. Every coefficient lives in one file with its source.
+- **Impact dashboard** with formula panels on every metric, the biomass method used, a biomass to carbon to CO₂e chart, and soft "please verify" warnings for unusual inputs.
+- **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`), a multi-year timeline and location considerations.
+- **AI explanation** from a pluggable provider (offline mock, any OpenAI-compatible Granite endpoint, or IBM watsonx.ai). The AI output is validated against a schema, retried once if malformed, and replaced with a static fallback on any failure. The calculated results never depend on the AI.
+- **Responsible AI page** covering fairness, transparency, ethics, privacy, human oversight and uncertainty.
+- **No database, no accounts.** The latest analysis is kept in the browser's `sessionStorage` only.
 
-1. **Screen 1 — Input & Scenario Definition**
-   - Location context (State, District, Urban/Rural/Mixed area type).
-   - Dendrometric parameters (Tree count, average age, trunk diameter, tree classification).
-   - Strict client-side and server-side validation via shared Zod schemas.
+## Routes
 
-2. **Screen 2 — Ecological Impact Dashboard**
-   - **Above-Ground Biomass (AGB)** via Chave et al. / IPCC allometric models.
-   - **Total Carbon Stock** & **CO₂ Equivalent (CO₂e)**.
-   - **Annual Sequestration Loss** & **Canopy Cover Disruption**.
-   - Transparent formula tooltips and non-dismissible confidence caveats.
+| Route | Screen | What it shows |
+|---|---|---|
+| `/` | Home | Animated product overview with an illustrative example (Pune, 500 trees) computed by the real engine |
+| `/analyze` | Step 1: Input | Location and tree form; submits to `POST /api/analyze` |
+| `/impact` | Step 2: Impact | Metric cards, formulas, carbon chart, canopy disclaimer, input warnings |
+| `/restoration` | Step 3: Restoration | Planting requirement, derivation, equivalence disclaimer, timeline, location considerations |
+| `/explanation` | Step 4: Explanation | AI-generated explanation from `POST /api/explain`, with loading and fallback states |
+| `/responsible-ai` | Step 5: Responsible AI | Static Responsible AI content |
+| `POST /api/analyze` | API | Deterministic calculation |
+| `POST /api/explain` | API | AI explanation of the deterministic result |
 
-3. **Screen 3 — Restorative Action Plan**
-   - Minimum replacement targets incorporating survival rate adjustments ($N = \lceil N_{target} / S \rceil$).
-   - Explicit inline mathematical derivations (e.g., survival rate penalties).
-   - Eco-zone sensitive native species recommendations and ecological equivalence disclaimers.
+`/impact`, `/restoration` and `/explanation` read the analysis saved by `/analyze`. Without one, they show a "No analysis yet" message with a link to `/analyze`.
 
-4. **Screen 4 — AI Explanation & Context**
-   - Contextual synthesis of ecological trade-offs, soil/hydrological impacts, and local ecosystem risks.
-   - Distinct AI styling with clear confidence metrics, explicit assumptions, and methodology limitations.
-   - Graceful offline/fallback support via mock providers.
+## Quick start
 
-5. **Screen 5 — Responsible AI & Governance**
-   - Deep transparency report documenting fairness considerations, uncertainty propagation, privacy protections, and human-in-the-loop oversight.
-
----
-
-## 🛠️ Technology Stack
-
-- **Framework**: [Next.js 16 (App Router)](https://nextjs.org/) + [React 19](https://react.dev/)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/)
-- **Validation**: [Zod](https://zod.dev/)
-- **Icons**: [Lucide React](https://lucide.dev/)
-- **Fonts**: Fraunces (Headings), Inter (Body), IBM Plex Mono (Data & Numeral Displays)
-
----
-
-## 📁 Repository Structure
-
-```
-releaf-ai/
-├── app/
-│   ├── api/
-│   │   ├── analyze/        # Deterministic calculation endpoint
-│   │   └── explain/        # Structured AI explanation endpoint
-│   ├── explanation/        # Screen 4: AI Contextual Explanation
-│   ├── impact/             # Screen 2: Impact Dashboard
-│   ├── responsible-ai/     # Screen 5: Responsible AI & Ethics
-│   ├── restoration/        # Screen 3: Restoration Planning
-│   ├── globals.css         # Theme tokens, custom utility classes
-│   ├── layout.tsx          # Root layout with ScenarioStepper & Footer
-│   └── page.tsx            # Screen 1: Input & Scenario Form
-├── components/
-│   ├── AIExplanationPanel.tsx
-│   ├── AssumptionBadge.tsx
-│   ├── Footer.tsx
-│   ├── InputForm.tsx
-│   ├── MetricCard.tsx
-│   ├── ResponsibleAISection.tsx
-│   ├── RestorationSummaryCard.tsx
-│   └── ScenarioStepper.tsx
-├── docs/
-│   ├── PRD.md              # Product Requirements Document
-│   ├── architecture.md     # System Architecture & Technical Specifications
-│   └── design.md           # UI/UX & Design System Reference
-├── lib/
-│   ├── data/
-│   │   └── indian-states.ts
-│   ├── types/
-│   │   └── index.ts
-│   └── validation/
-│       └── input-schema.ts
-├── .env.example
-└── package.json
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18.17+ or 20+
-- npm, yarn, or pnpm
-
-### 1. Clone & Install
+Requirements: Node.js 20.9 or newer (developed on Node 22) and npm.
 
 ```bash
 git clone https://github.com/piyushrawat-dev/ReLeaf-AI.git
 cd ReLeaf-AI
-npm install
-```
-
-### 2. Configure Environment
-
-Copy the example environment file:
-```bash
-cp .env.example .env.local
-```
-
-Configure your chosen AI provider in `.env.local`:
-```env
-# AI Provider: "mock" (offline demo) | "granite" | "watsonx"
-AI_PROVIDER=mock
-```
-
-### 3. Run Development Server
-
-```bash
+npm ci
+cp .env.example .env.local   # AI_PROVIDER=mock works offline with no keys
 npm run dev
 ```
 
-Visit [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
-### 4. Build for Production
+Production build:
 
 ```bash
 npm run build
 npm start
 ```
 
----
+## Environment variables
 
-## 📖 Specifications & Architecture
+Set these in `.env.local` (see `.env.example`). Never commit real keys. All variables are read on the server only.
 
-Comprehensive design and system documents are included in the [`docs/`](./docs) directory:
-- [Product Requirements Document (PRD)](./docs/PRD.md)
-- [System Architecture](./docs/architecture.md)
-- [Design System & UI Specs](./docs/design.md)
+| Variable | Values | mock | granite | watsonx |
+|---|---|---|---|---|
+| `AI_PROVIDER` | `mock`, `granite` or `watsonx`. Unset or empty means `mock`. | `mock` | `granite` | `watsonx` |
+| `AI_API_KEY` | API key | not used | optional, sent as `Authorization: Bearer <key>` | **required**: IBM Cloud API key, exchanged for an IAM token |
+| `AI_ENDPOINT` | Base URL | not used | **required**: base URL that serves `/chat/completions`, for example `http://localhost:11434/v1` (Ollama) | **required**: regional watsonx.ai URL, for example `https://us-south.ml.cloud.ibm.com` |
+| `AI_MODEL_ID` | Model id | not used | optional, default `granite3.3:8b` | optional, default `ibm/granite-3-3-8b-instruct` |
+| `AI_PROJECT_ID` | watsonx.ai project id | not used | not used | **required** |
 
----
+Provider details:
 
-## ⚖️ License & Ethics
+- **mock**: deterministic, offline explanation built from the calculated numbers. Use it for demos and tests.
+- **granite**: `POST {AI_ENDPOINT}/chat/completions` (OpenAI-compatible) with `response_format: { type: "json_object" }`, temperature 0.2.
+- **watsonx**: exchanges `AI_API_KEY` at `https://iam.cloud.ibm.com/identity/token`, then calls `POST {AI_ENDPOINT}/ml/v1/text/chat?version=2025-02-11` with `model_id`, `project_id`, `max_completion_tokens` and a JSON response format.
+- Every request has a 20 second timeout. A missing required variable, an HTTP error, a timeout, malformed output or an unknown `AI_PROVIDER` value all produce the static fallback explanation. The calculated results are unaffected.
 
-ReLeaf AI is built adhering to responsible AI guidelines: all models communicate estimates and ranges rather than absolute certainties, formulas are open and auditable, and ecological restoration is prioritized over mere quantification.
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the Next.js development server on port 3000 |
+| `npm run build` | Production build (also type-checks the app and tests) |
+| `npm start` | Serve the production build |
+| `npm run lint` | Run ESLint (`eslint-config-next`) |
+| `npm test` | Run the Vitest unit tests once (`vitest run`) |
+
+## Calculation model
+
+All coefficients are defined in [`lib/calculations/constants.ts`](./lib/calculations/constants.ts). Values marked "ReLeaf planning assumption" are simplified choices for comparing scenarios, not measured values. `D` is the average trunk diameter at breast height in cm and `ρ` is wood density in g/cm³.
+
+### Biomass per tree (above-ground, kg)
+
+| Tree type | Equation | Wood density ρ | Source |
+|---|---|---|---|
+| Tropical hardwood | `ρ × exp(-1.499 + 2.148 ln D + 0.207 (ln D)² - 0.0281 (ln D)³)` | 0.65 (planning assumption) | Chave et al. 2005, Oecologia 145:87-99 (moist forest, no height) |
+| Tropical softwood | same as above | 0.45 (planning assumption) | Chave et al. 2005 |
+| Unknown / mixed | same as above | 0.57 (mean for tropical Asia, Reyes et al. 1992, USDA Forest Service Gen. Tech. Rep. SO-88) | Chave et al. 2005 |
+| Temperate hardwood | `exp(-2.48 + 2.4835 ln D)` (mixed hardwood group) | built into the coefficients | Jenkins et al. 2003, Forest Science 49(1):12-35 |
+| Temperate softwood | `exp(-2.5356 + 2.4349 ln D)` (pine group) | built into the coefficients | Jenkins et al. 2003 |
+| Mangrove | `0.251 × ρ × D^2.46` | 0.70 (planning assumption) | Komiyama et al. 2005, Journal of Tropical Ecology 21:471-477 |
+
+Species-level wood densities should come from the Global Wood Density Database (Zanne et al. 2009); the app uses one value per broad category.
+
+### Impact chain
+
+| Metric | Formula | Coefficient | Source |
+|---|---|---|---|
+| Total biomass | biomass per tree × tree count | | |
+| Carbon stock | biomass × carbon fraction | 0.47 | IPCC 2006 Guidelines, Vol. 4 (AFOLU), Ch. 4, Table 4.3 default |
+| CO₂ equivalent | carbon × 44 / 12 | 44/12 | Molecular mass ratio of CO₂ to C |
+| Annual sequestration loss | carbon stock × 0.03 per year, reported in t C/yr and t CO₂e/yr | 0.03 | ReLeaf planning assumption (not universally applicable) |
+| Canopy loss | tree count × π × (CD / 2)², with crown diameter CD (m) = 0.6 + 0.2 × D | 0.6, 0.2 | ReLeaf planning assumption, no overlap correction, always low confidence |
+
+Calculations chain on unrounded values. Outputs are rounded at the end: kg to whole numbers, tonnes and hectares to 2 decimals, m² to 1 decimal.
+
+### Restoration
+
+| Item | Rule | Value |
+|---|---|---|
+| Restoration target | equal to the number of trees removed | |
+| Expected survival rate | ReLeaf planning assumption | 0.80 |
+| Initial planting requirement | `Math.ceil(target / survival - 1e-9)`, so any fraction rounds **up** to the next whole tree (101 trees: 101 ÷ 0.80 = 126.25, plant 127). The 1e-9 tolerance stops floating-point noise such as `500 / 0.8 = 625.0000000000001` from adding a phantom tree. | 500 trees: 625 |
+| Restoration horizon | text: "approximately 5–10 years" of restoration and monitoring | planning assumption, not a guaranteed recovery period |
+
+The planting number is a planning estimate. It does not mean the saplings are ecologically equivalent to the mature trees removed, and the UI says so on every screen that shows it.
+
+### Input validation and warnings
+
+- Hard limits (request rejected with HTTP 400): tree count is a whole number from 1 to 100,000; age is 0 to 500 years; diameter is above 0 and at most 500 cm; state, district, area type and tree type are required.
+- Soft warnings (shown on the Impact screen, never blocking): more than 10,000 trees, diameter below 5 cm or above 200 cm, age above 200 years, or diameter growth above 5 cm per year of age.
+- Location: a state that matches the built-in list of Indian states and union territories gets location-specific planning notes. Any other state still gets a full estimate plus the message "Location-specific recommendations are unavailable for this input."
+
+## API
+
+Both endpoints accept and return JSON. Examples below are from a real `next start` run with `AI_PROVIDER=mock`.
+
+### `POST /api/analyze`
+
+Validates the input and returns the full deterministic analysis. No AI is involved, and the same input always gives the same output.
+
+Request:
+
+```json
+{
+  "state": "Uttarakhand",
+  "district": "Dehradun",
+  "areaType": "urban",
+  "treeCount": 500,
+  "averageAge": 25,
+  "averageDiameter": 35,
+  "treeType": "tropical_hardwood"
+}
+```
+
+`areaType` is `urban`, `rural` or `mixed`. `treeType` is `tropical_hardwood`, `tropical_softwood`, `temperate_hardwood`, `temperate_softwood`, `mangrove` or `unknown_mixed`.
+
+Response `200`:
+
+```json
+{
+  "input": { "state": "Uttarakhand", "district": "Dehradun", "areaType": "urban", "treeCount": 500, "averageAge": 25, "averageDiameter": 35, "treeType": "tropical_hardwood" },
+  "impact": {
+    "treeCount": 500,
+    "biomass": { "perTree_kg": 1165, "total_kg": 582709, "total_tonnes": 582.71 },
+    "carbon": { "total_kg": 273873, "total_tonnes": 273.87, "carbonFraction": 0.47 },
+    "co2e": { "total_kg": 1004202, "total_tonnes": 1004.2 },
+    "sequestration": {
+      "annualLoss_kg": 8216,
+      "annualLoss_tonnes": 8.22,
+      "annualLossCO2e_kg": 30126,
+      "annualLossCO2e_tonnes": 30.13,
+      "sequestrationFactor": 0.03
+    },
+    "canopy": { "perTree_m2": 45.4, "total_m2": 22682.3, "total_hectares": 2.27, "isLowConfidence": true },
+    "method": {
+      "biomassEquation": "AGB = ρ × exp(-1.499 + 2.148 ln D + 0.207 (ln D)² - 0.0281 (ln D)³)",
+      "woodDensity": 0.65,
+      "source": "Chave et al. 2005, Oecologia 145:87-99 (moist forest, no height)"
+    }
+  },
+  "restoration": {
+    "restorationTarget": 500,
+    "survivalRate": 0.8,
+    "initialPlantingRequirement": 625,
+    "restorationHorizon": "A multi-year restoration and monitoring period of approximately 5–10 years may be required; actual recovery depends on species, site conditions, survival, growth, and ecosystem characteristics.",
+    "derivation": "500 ÷ 0.80 = 625"
+  },
+  "considerations": {
+    "items": [
+      "For Dehradun, Uttarakhand: confirm restoration-site suitability, soil and water conditions with local forestry or ecological guidance.",
+      "Urban context: consider water availability, soil compaction, space for root growth, and maintenance access for planted saplings.",
+      "Consider locally appropriate and native species, and confirm suitable species with local ecological guidance before planting.",
+      "Monitor planted trees for the first 2–3 years and replace losses to meet survival targets."
+    ],
+    "locationSupported": true
+  },
+  "warnings": [],
+  "stages": [
+    { "when": "Year 0", "title": "Planting", "body": "Site preparation and planting of saplings." },
+    { "when": "Years 1–3", "title": "Establishment", "body": "Watering, protection and survival monitoring." },
+    { "when": "Years 3–5", "title": "Young trees", "body": "Replace losses; canopy begins to form." },
+    { "when": "Years 5–10+", "title": "Maturing", "body": "Benefits grow, but are not yet equivalent to mature trees." }
+  ]
+}
+```
+
+Response `400` (validation error; `error` is the first issue, `issues` lists all of them):
+
+```json
+{
+  "error": "Please enter a positive number of trees.",
+  "issues": [{ "path": "treeCount", "message": "Please enter a positive number of trees." }]
+}
+```
+
+Missing age and diameter return `"Additional tree information is required for a more meaningful estimate."`. A body that is not valid JSON returns `400 {"error":"Invalid JSON body."}`.
+
+### `POST /api/explain`
+
+Returns an AI explanation of the deterministic result. The server validates `input`, recomputes the numbers with the same engine, and ignores any `impact` or `restoration` sent by the client. The restoration numbers in the AI output are always overwritten with the engine's values.
+
+Request (the UI sends `{ input, impact, restoration }`; only `input` is used):
+
+```json
+{ "input": { "state": "Uttarakhand", "district": "Dehradun", "areaType": "urban", "treeCount": 500, "averageAge": 25, "averageDiameter": 35, "treeType": "tropical_hardwood" } }
+```
+
+Response `200` (success):
+
+```json
+{
+  "success": true,
+  "source": "mock",
+  "explanation": {
+    "impact_summary": {
+      "headline": "Removing 500 tropical hardwood trees in Dehradun, Uttarakhand releases an estimated 1,004.2 tonnes of CO₂e of stored carbon.",
+      "explanation": "The calculation engine estimates 582.71 tonnes of above-ground biomass, holding about 273.87 tonnes of carbon, equivalent to approximately 1,004.2 tonnes of CO₂e. The trees would also have taken up an estimated 30.13 tonnes of CO₂e each year.",
+      "key_impacts": [
+        "Estimated stored carbon: 273.87 t C (1,004.2 t CO₂e).",
+        "Estimated annual sequestration loss: 30.13 t CO₂e per year.",
+        "Approximate canopy loss: 22,682.3 m² (2.27 ha), low confidence."
+      ]
+    },
+    "restoration_summary": {
+      "target": 500,
+      "survival_assumption": 0.8,
+      "initial_planting_requirement": 625,
+      "horizon": "A multi-year restoration and monitoring period of approximately 5–10 years may be required; actual recovery depends on species, site conditions, survival, growth, and ecosystem characteristics."
+    },
+    "recommendations": [
+      "Plan for an initial planting of about 625 saplings to reach an estimated 500 surviving trees, assuming 80% survival.",
+      "Consider locally appropriate or native vegetation where supported by local ecological guidance.",
+      "Budget for watering, protection and survival monitoring during the first years, and replace losses.",
+      "Young trees will not immediately replace the ecological functions of the mature trees being removed; avoiding or reducing removal keeps more of those functions.",
+      "Confirm site suitability, soil and water conditions for Dehradun, Uttarakhand with local forestry or ecological experts."
+    ],
+    "assumptions": [
+      "Biomass uses Chave et al. 2005, Oecologia 145:87-99 (moist forest, no height) with a wood density of 0.65 g/cm³.",
+      "Carbon is 0.47 of biomass (IPCC default); CO₂e is carbon × 44/12.",
+      "Annual sequestration assumes 0.03 of stored carbon per year, a simplified planning rate.",
+      "Restoration assumes 80% sapling survival: 500 ÷ 0.80 = 625."
+    ],
+    "limitations": [
+      "This is not an official Environmental Impact Assessment and should not be used as one.",
+      "Figures are simplified model estimates based on averages and broad tree categories, not field measurements.",
+      "Canopy impact is an approximate model estimate and may vary significantly with species, crown shape, age, and site conditions."
+    ]
+  }
+}
+```
+
+Response `200` (fallback, for example `AI_PROVIDER=watsonx` without credentials):
+
+```json
+{
+  "success": false,
+  "source": "fallback",
+  "explanation": null,
+  "error": "The AI explanation is unavailable right now. Your calculated results above are complete and unaffected."
+}
+```
+
+Response `400`: invalid JSON (`"Invalid JSON body."`), a body without `input` (`"Request body must include an input object."`), or an invalid `input` (same `{ error, issues }` shape as `/api/analyze`).
+
+`source` is `mock`, `granite`, `watsonx` or `fallback`.
+
+## Project structure
+
+```text
+ReLeaf-AI/
+├── app/
+│   ├── page.tsx                   # Home (animated overview)
+│   ├── analyze/page.tsx           # Step 1: input form, calls /api/analyze
+│   ├── impact/page.tsx            # Step 2: renders ImpactView
+│   ├── restoration/page.tsx       # Step 3: renders RestorationView
+│   ├── explanation/page.tsx       # Step 4: renders ExplanationView
+│   ├── responsible-ai/page.tsx    # Step 5: static content
+│   ├── api/analyze/route.ts       # POST: deterministic calculation
+│   ├── api/explain/route.ts       # POST: AI explanation with fallback
+│   ├── layout.tsx                 # Fonts, header (ScenarioStepper), Footer
+│   └── globals.css                # Design tokens, utilities, keyframes
+├── components/
+│   ├── home/                      # Hero, HowItWorks, CalculationPipeline, RestorationExample,
+│   │                              # PrincipleSection, AudienceSection, FinalCTA, SectionHeading, TreeIllustration
+│   ├── motion/                    # Reveal, RevealGroup, RevealItem, AnimatedNumber, PageHeader
+│   ├── screen/                    # ScreenShell, ScreenNav, AnalysisGate
+│   ├── impact/                    # ImpactView, CarbonFlow
+│   ├── restoration/               # RestorationView, GrowthTimeline
+│   ├── explanation/               # ExplanationView
+│   └── *.tsx                      # InputForm, MetricCard, AssumptionBadge, RestorationSummaryCard,
+│                                  # AIExplanationPanel, ResponsibleAISection, ScenarioStepper, Footer, Logo
+├── lib/
+│   ├── calculations/              # constants, biomass, carbon, co2e, sequestration, canopy,
+│   │                              # restoration, considerations, warnings, index (analyzeScenario)
+│   ├── ai/                        # provider (interface + getProvider), mock-provider, granite-provider
+│   │                              # (granite + watsonx), prompt, schema, explain, fallback, index
+│   ├── state/analysis-store.ts    # sessionStorage store + useAnalysis()
+│   ├── validation/input-schema.ts # shared Zod schema
+│   ├── data/                      # indian-states, example-scenario (Home example)
+│   └── types/                     # TreeInput, ImpactReport, RestorationReport, AnalysisResult, AIExplanation
+├── tests/                         # Vitest unit tests (see Testing)
+├── docs/                          # PRD.md, architecture.md, design.md
+├── vitest.config.ts
+└── .env.example
+```
+
+## Testing
+
+```bash
+npm test
+```
+
+Vitest runs 84 tests in a Node environment, with no network access:
+
+| File | Covers |
+|---|---|
+| `tests/calculations/biomass.test.ts` | Each biomass equation at D = 35 cm against independently written formulas, plus method metadata for every tree type |
+| `tests/calculations/engine.test.ts` | Carbon, CO₂e and sequestration chain, PRD scenarios 1 < 2 < 3, restoration rounding (625 for 500 trees), location considerations, plausibility warnings, determinism |
+| `tests/validation/input-schema.test.ts` | Invalid tree count and missing age/diameter messages |
+| `tests/api/analyze.test.ts` | `POST /api/analyze` 200, 400 for bad input, 400 for invalid JSON |
+| `tests/api/explain.test.ts` | `POST /api/explain` success, server-side recomputation, fallback, 400 cases |
+| `tests/ai/prompt-schema.test.ts` | System prompt matches PRD §15 exactly, user payload, PRD §16 schema |
+| `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
+| `tests/ai/providers.test.ts` | Provider selection, watsonx IAM and chat requests, Granite requests (mocked `fetch`) |
+| `tests/state/analysis-store.test.ts` | sessionStorage store and de-duplicated explanation requests |
+| `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
+| `tests/smoke.test.ts` | Test runner sanity check |
+
+The live Granite and watsonx providers are tested only with a mocked `fetch`. Run the app with real credentials to check them end to end.
+
+## Responsible AI
+
+- **Numbers come from code, not the model.** The AI receives the calculated values and is told not to recalculate them; the server overwrites the restoration figures in its output.
+- **Uncertainty is visible.** Every metric is labelled Estimated, Approximate or Model-based, the canopy estimate is marked low confidence, and every formula is shown.
+- **Static disclaimers.** The "not an EIA" notice, the canopy disclaimer and the "planting number is not ecological equivalence" callout are fixed UI text, never AI output.
+- **AI is clearly marked.** AI text sits in a tinted panel with an "AI-generated" badge and a note naming the provider.
+- **Graceful failure.** If the AI fails, the user sees a fallback message and the calculated results stay complete.
+- **Privacy.** No personal data, no accounts, no database. The analysis stays in the browser tab.
+- **Human oversight.** Real decisions should be reviewed by environmental experts and the relevant authorities.
+
+## Limitations
+
+- Estimates use averages for the whole group of trees and one of six broad categories. They are not field measurements or species-level models.
+- Wood densities for three categories, the 0.03 sequestration rate, the crown-diameter model, the 80% survival rate and the 5–10 year horizon are planning assumptions.
+- Location context is limited to a list of Indian states and union territories and simple area-type notes. There is no GIS, satellite data or species database, and the app never names specific species.
+- Only the latest analysis is kept, in `sessionStorage`. Going back to `/analyze` starts with an empty form, and there is no scenario history or comparison view.
+- The watsonx and Granite providers have been verified with mocked responses only.
+
+## Tech stack
+
+| Area | Package | Version |
+|---|---|---|
+| Framework | Next.js (App Router, React Compiler enabled) | 16.3.5 |
+| UI | React, React DOM | 19.2.8 |
+| Language | TypeScript | ^5 |
+| Styling | Tailwind CSS (`@tailwindcss/postcss`) | v4 |
+| Animation | motion (`motion/react`) | ^14.14.0 |
+| Validation | Zod | ^4.6.5 |
+| Icons | lucide-react | ^1.47.0 |
+| Tests | Vitest | ^5.1.2 |
+| Lint | ESLint 9 with `eslint-config-next` | 16.3.5 |
+| Fonts | Fraunces (headings), Inter (body), IBM Plex Mono (numbers) via `next/font/google` | |
+
+## Further documentation
+
+- [Product requirements (PRD)](./docs/PRD.md)
+- [Architecture](./docs/architecture.md)
+- [Design](./docs/design.md)
