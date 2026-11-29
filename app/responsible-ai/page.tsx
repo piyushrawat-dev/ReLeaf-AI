@@ -29,7 +29,7 @@ export default function ResponsibleAIPage() {
         {/* Navigation */}
         <div className="flex justify-start mt-8">
           <Link
-            href="/"
+            href="/analyze"
             className="inline-flex items-center gap-2 text-primary hover:text-primary-light transition-colors text-sm font-medium"
           >
             <span aria-hidden="true">←</span>

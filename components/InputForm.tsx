@@ -13,7 +13,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { TreesIcon, MapPin, Ruler, Calendar, Leaf } from "lucide-react";
+import { TreesIcon, MapPin, Leaf } from "lucide-react";
 import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
 import type { TreeInput } from "@/lib/types";

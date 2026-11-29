@@ -1,50 +1,32 @@
 /**
- * Screen 1 — Landing / Input
- * PRD §17.3 Screen 1, design.md §4 Screen 1
- * 
- * Centered single-column form, generous whitespace, hero tagline at top.
- * Business logic connection happens in Stage 4.
+ * Home page (temporary placeholder)
+ * The input form moved to /analyze. FEAT-002 replaces this file with the
+ * fully animated Home page explaining what ReLeaf AI does.
+ *
+ * The Home header variant is a fixed transparent overlay with light text,
+ * so this page starts with a dark forest section padded below the header.
  */
 
-"use client";
-
-import { InputForm } from "@/components/InputForm";
-import type { TreeInput } from "@/lib/types";
+import Link from "next/link";
 
 export default function HomePage() {
-  const handleSubmit = (data: TreeInput) => {
-    // Stage 4: will POST to /api/analyze and navigate to /impact
-    console.log("Form submitted (Stage 4 will connect this):", data);
-  };
-
   return (
-    <main className="flex-1 flex flex-col items-center justify-start px-4 py-8 md:py-12">
-      <div className="w-full max-w-xl">
-        {/* Hero */}
-        <div className="text-center mb-10">
-          <h1 className="text-4xl md:text-5xl font-heading text-primary mb-3 leading-tight">
-            ReLeaf AI
-          </h1>
-          <p className="text-lg text-charcoal/60 font-body">
-            Measure the impact. Plan the restoration.
-          </p>
-        </div>
-
-        {/* Form Card */}
-        <div className="bg-white rounded-2xl shadow-sm border border-earth/15 p-6 md:p-8">
-          <InputForm onSubmit={handleSubmit} />
-        </div>
-
-        {/* SDG Alignment note */}
-        <div className="mt-6 text-center">
-          <p className="text-xs text-charcoal/40">
-            Aligned with{" "}
-            <span className="font-medium">SDG 15 — Life on Land</span>
-            {" "}and{" "}
-            <span className="font-medium">SDG 13 — Climate Action</span>
-          </p>
-        </div>
-      </div>
+    <main className="flex-1 flex flex-col">
+      <section className="bg-forest-gradient flex flex-1 flex-col items-center justify-center px-4 pb-20 pt-32 text-center">
+        <h1 className="mb-3 text-4xl leading-tight text-white md:text-5xl">
+          ReLeaf AI
+        </h1>
+        <p className="mb-8 text-lg text-white/70">
+          Measure the impact. Plan the restoration.
+        </p>
+        <Link
+          href="/analyze"
+          className="inline-flex items-center gap-2 rounded-xl bg-secondary px-6 py-3 font-semibold text-forest-deep shadow-sm transition-colors hover:bg-secondary-light"
+        >
+          Start analysis
+          <span aria-hidden="true">→</span>
+        </Link>
+      </section>
     </main>
   );
 }

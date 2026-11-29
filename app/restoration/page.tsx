@@ -8,23 +8,10 @@
 
 import { RestorationSummaryCard } from "@/components/RestorationSummaryCard";
 import Link from "next/link";
-import type { RestorationReport } from "@/lib/types";
-
-// Placeholder data for UI development
-const PLACEHOLDER_REPORT: RestorationReport = {
-  restorationTarget: 500,
-  survivalRate: 0.8,
-  initialPlantingRequirement: 625,
-  restorationHorizon:
-    "A multi-year restoration and monitoring period of approximately 5–10 years may be required; actual recovery depends on species, site conditions, survival, growth, and ecosystem characteristics.",
-  derivation: "500 ÷ 0.80 = 625",
-};
-
-const PLACEHOLDER_CONSIDERATIONS = [
-  "Urban context — consider water availability and maintenance access for planted saplings.",
-  "Consider locally appropriate and native species for long-term ecosystem compatibility.",
-  "Monitor planted trees for the first 2–3 years to ensure survival targets are met.",
-];
+import {
+  PLACEHOLDER_CONSIDERATIONS,
+  PLACEHOLDER_RESTORATION as PLACEHOLDER_REPORT,
+} from "@/lib/data/placeholder";
 
 export default function RestorationPage() {
   return (

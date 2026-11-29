@@ -10,14 +10,15 @@ import { TreesIcon, CloudOff, Wind, Shrub, Leaf } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
 import Link from "next/link";
+import { PLACEHOLDER_IMPACT } from "@/lib/data/placeholder";
 
-// Placeholder data for UI development — replaced with real calculations in Stage 4
+// Placeholder data for UI development (phase 2 replaces with real calculations)
 const PLACEHOLDER = {
-  treeCount: 500,
-  carbonImpact: 245.8,
-  co2e: 901.3,
-  sequestrationLoss: 8.2,
-  canopyArea: 2.5,
+  treeCount: PLACEHOLDER_IMPACT.treeCount,
+  carbonImpact: PLACEHOLDER_IMPACT.carbon.total_tonnes,
+  co2e: PLACEHOLDER_IMPACT.co2e.total_tonnes,
+  sequestrationLoss: PLACEHOLDER_IMPACT.sequestration.annualLoss_tonnes,
+  canopyArea: PLACEHOLDER_IMPACT.canopy.total_hectares,
 };
 
 export default function ImpactPage() {
