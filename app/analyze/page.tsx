@@ -4,17 +4,23 @@
  *
  * Two-column layout on desktop: the grouped InputForm on the left and a
  * "What happens next" panel on the right (stacks below the form on mobile).
- * Business logic (POST /api/analyze and navigation to /impact) is connected
- * in phase 2; the submit handler is a console.log stub until then.
+ * On a valid submit the page POSTs the input to /api/analyze, saves the
+ * returned AnalysisResult in the analysis store (sessionStorage, no
+ * database) and navigates to /impact. A 400 shows the server's validation
+ * message; a network or server failure shows a retry banner (PRD §18).
+ * The danger color is used only for these errors.
  */
 
 "use client";
 
-import { ClipboardList, Calculator, Sprout, Bot, ShieldCheck, Lock } from "lucide-react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ClipboardList, Calculator, Sprout, Bot, ShieldCheck, Lock, AlertCircle, RotateCcw } from "lucide-react";
 import { InputForm } from "@/components/InputForm";
 import { PageHeader, Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { ScreenShell } from "@/components/screen/ScreenShell";
-import type { TreeInput } from "@/lib/types";
+import { setAnalysis } from "@/lib/state/analysis-store";
+import type { AnalysisResult, TreeInput } from "@/lib/types";
 
 const NEXT_STEPS = [
   {
@@ -35,10 +41,49 @@ const NEXT_STEPS = [
   },
 ];
 
+const SERVER_ERROR_MESSAGE =
+  "We could not calculate the results right now. Please check your connection and try again.";
+
+interface SubmitError {
+  message: string;
+  /** Input to resend when the failure was not a validation error */
+  retry?: TreeInput;
+}
+
 export default function AnalyzePage() {
-  const handleSubmit = (data: TreeInput) => {
-    // Phase 2: will POST to /api/analyze and navigate to /impact
-    console.log("Form submitted (phase 2 will connect this):", data);
+  const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<SubmitError | null>(null);
+
+  const handleSubmit = async (data: TreeInput) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const body: unknown = await res.json().catch(() => null);
+
+      if (res.ok && body && typeof body === "object" && "impact" in body) {
+        setAnalysis(body as AnalysisResult);
+        router.push("/impact");
+        return;
+      }
+      if (res.status === 400) {
+        const message =
+          body && typeof body === "object" && "error" in body && typeof body.error === "string"
+            ? body.error
+            : "Please check your inputs and try again.";
+        setError({ message });
+      } else {
+        setError({ message: SERVER_ERROR_MESSAGE, retry: data });
+      }
+    } catch {
+      setError({ message: SERVER_ERROR_MESSAGE, retry: data });
+    }
+    setIsLoading(false);
   };
 
   return (
@@ -51,9 +96,33 @@ export default function AnalyzePage() {
       />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
-        <Reveal delay={0.15} immediate>
-          <InputForm onSubmit={handleSubmit} />
-        </Reveal>
+        <div>
+          {error && (
+            <div
+              role="alert"
+              className="mb-5 flex items-start gap-3 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm text-charcoal"
+            >
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden="true" />
+              <div className="flex-1">
+                <p>{error.message}</p>
+                {error.retry && (
+                  <button
+                    type="button"
+                    onClick={() => error.retry && handleSubmit(error.retry)}
+                    disabled={isLoading}
+                    className="mt-3 inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-white px-3.5 py-2 text-sm font-medium text-primary transition-colors hover:bg-mist disabled:opacity-60"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Try again
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <Reveal delay={0.15} immediate>
+            <InputForm onSubmit={handleSubmit} isLoading={isLoading} />
+          </Reveal>
+        </div>
 
         <aside aria-labelledby="next-steps-title" className="lg:sticky lg:top-28 lg:self-start">
           <Reveal delay={0.3} immediate>

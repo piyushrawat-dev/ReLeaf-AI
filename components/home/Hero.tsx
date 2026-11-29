@@ -11,26 +11,28 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, ChevronDown, Sprout, Leaf } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
-import { PLACEHOLDER_IMPACT, PLACEHOLDER_RESTORATION } from "@/lib/data/placeholder";
+import { EXAMPLE_RESULT } from "@/lib/data/example-scenario";
 import { TreeIllustration } from "./TreeIllustration";
 
-/** Floating chips around the illustration. Text is HTML, not SVG. */
+const { impact, restoration } = EXAMPLE_RESULT;
+
+/** Floating chips around the illustration. Text is HTML, not SVG. Values come from the engine. */
 const CHIPS = [
   {
     label: "Estimated CO₂e",
-    value: `${PLACEHOLDER_IMPACT.co2e.total_tonnes.toFixed(1)} t`,
+    value: `${impact.co2e.total_tonnes.toFixed(1)} t`,
     className: "left-0 top-[18%] sm:-left-4",
     delay: 2.2,
   },
   {
     label: "Planting estimate",
-    value: `${PLACEHOLDER_RESTORATION.initialPlantingRequirement.toLocaleString("en-IN")} trees`,
+    value: `${restoration.initialPlantingRequirement.toLocaleString("en-IN")} trees`,
     className: "right-0 top-[48%] sm:-right-2",
     delay: 2.5,
   },
   {
     label: "Canopy (approx.)",
-    value: `${PLACEHOLDER_IMPACT.canopy.total_hectares.toFixed(1)} ha`,
+    value: `${impact.canopy.total_hectares.toFixed(1)} ha`,
     className: "bottom-[8%] left-[12%]",
     delay: 2.8,
   },
@@ -142,7 +144,7 @@ export function Hero() {
             </motion.div>
           ))}
           <p className="mt-2 text-center text-xs text-white/70">
-            Example figures for {PLACEHOLDER_IMPACT.treeCount.toLocaleString("en-IN")} trees. All values are estimates.
+            Illustrative example for {impact.treeCount.toLocaleString("en-IN")} trees, computed by the calculator. All values are estimates.
           </p>
         </div>
       </div>

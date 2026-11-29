@@ -7,10 +7,11 @@
 
 import { Bot, Calculator, UserCheck } from "lucide-react";
 import { RevealGroup, RevealItem } from "@/components/motion";
-import { PLACEHOLDER_IMPACT } from "@/lib/data/placeholder";
+import { EXAMPLE_RESULT } from "@/lib/data/example-scenario";
 import { SectionHeading } from "./SectionHeading";
 
-const CO2E_TONNES = PLACEHOLDER_IMPACT.co2e.total_tonnes;
+/** Illustrative example value computed by the calculation engine. */
+const CO2E_TONNES = EXAMPLE_RESULT.impact.co2e.total_tonnes;
 
 export function PrincipleSection() {
   return (
@@ -36,7 +37,7 @@ export function PrincipleSection() {
             </p>
             <div className="mt-6 rounded-xl border border-primary/10 bg-mist/60 px-4 py-3">
               <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-charcoal/65">
-                Estimated CO₂e
+                Example · Estimated CO₂e
               </p>
               <p className="metric-value text-xl text-primary">{CO2E_TONNES.toFixed(1)} t</p>
             </div>

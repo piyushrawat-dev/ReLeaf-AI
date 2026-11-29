@@ -1,7 +1,8 @@
 /**
  * RestorationExample: worked example of the restoration model.
  * PRD §12: initial planting requirement = restoration target ÷ expected
- * survival rate (500 ÷ 0.80 = 625). PRD §12 / design.md §6: the
+ * survival rate, e.g. 500 ÷ 0.80 = 625 for the illustrative example computed
+ * by the calculation engine (EXAMPLE_RESULT). PRD §12 / design.md §6: the
  * equivalence disclaimer is hardcoded static copy and cannot be dismissed.
  * Includes a seedling -> sapling -> mature growth timeline (multi-year horizon).
  */
@@ -11,11 +12,11 @@
 import { motion, useReducedMotion } from "motion/react";
 import { AlertTriangle, Axe, Percent, Sprout } from "lucide-react";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
-import { PLACEHOLDER_RESTORATION, RESTORATION_STAGES } from "@/lib/data/placeholder";
+import { EXAMPLE_RESULT } from "@/lib/data/example-scenario";
 import { SectionHeading } from "./SectionHeading";
 
 const { restorationTarget, survivalRate, initialPlantingRequirement, derivation } =
-  PLACEHOLDER_RESTORATION;
+  EXAMPLE_RESULT.restoration;
 
 const STAGES = [
   { label: "Trees removed", sub: "Restoration target", value: restorationTarget, suffix: "", icon: Axe },
@@ -25,7 +26,7 @@ const STAGES = [
 
 // Year bands come from the same definition as the Restoration screen timeline.
 const GLYPH_HEIGHTS = [18, 34, 56, 80];
-const TIMELINE = RESTORATION_STAGES.map((stage, i) => ({
+const TIMELINE = EXAMPLE_RESULT.stages.map((stage, i) => ({
   label: stage.title,
   years: stage.when,
   height: GLYPH_HEIGHTS[i] ?? 80,
@@ -73,7 +74,7 @@ export function RestorationExample() {
           intro="Not every sapling survives. ReLeaf AI plans for that by dividing the restoration target by an expected survival rate, so the planting number accounts for losses from the start."
         />
 
-        {/* 500 -> 80% -> 625 */}
+        {/* target -> survival -> planting requirement */}
         <RevealGroup
           as="ol"
           stagger={0.2}
@@ -124,7 +125,7 @@ export function RestorationExample() {
 
         {/* Derivation */}
         <Reveal delay={0.2} className="mt-8 flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-charcoal/65">How the planting estimate is derived</p>
+          <p className="text-sm text-charcoal/65">How the planting estimate is derived (illustrative example)</p>
           <p className="metric-value rounded-xl border border-primary/15 bg-white px-5 py-2.5 text-lg text-primary shadow-soft">
             {derivation}
           </p>
