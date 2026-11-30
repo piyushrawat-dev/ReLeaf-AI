@@ -64,9 +64,10 @@ Sizes stay moderate: the Home `h1` is `text-4xl` (`text-5xl` from `lg`), screen 
 
 - lucide-react line icons only, and only where an icon carries meaning: warning and info in callouts, the arrow in primary and navigation buttons, the formula toggle and external links. Cards and list items have no decorative icon badges.
 - `components/Logo.tsx`: inline SVG mark that inherits text color. In the header it draws itself once on first load (§7); in the footer it is static.
-- `components/restoration/PlantingGrid.tsx`: static dot grid for a planting requirement (green dots replace the trees removed, amber dots cover expected losses). `plantingGridScale` in `planting-grid.ts` picks one dot per 1, 2, 5, 10, 20, 50... trees so at most 150 dots render. The grid is `aria-hidden` and its legend gives the same numbers as text. Used on `/restoration`.
-- `components/restoration/GrowthTimeline.tsx`: static ordered list of the restoration stages.
-- `components/impact/CarbonFlow.tsx`: static table from biomass to carbon to CO₂ equivalent.
+- `components/restoration/PlantingGrid.tsx`: dot grid for a planting requirement (green dots replace the trees removed, amber dots cover expected losses). `plantingGridScale` in `planting-grid.ts` picks one dot per 1, 2, 5, 10, 20, 50... trees so at most 150 dots render. The grid is `aria-hidden` and its legend gives the same numbers as text. With `animated` the dots fill in staggered rows (Home and `/restoration`).
+- `components/restoration/GrowthTimeline.tsx`: ordered list of the restoration stages with round markers on a solid vertical line that grows from stage to stage.
+- `components/impact/CarbonFlow.tsx`: ordered list of three steps from biomass to carbon to CO₂ equivalent, joined by solid connector lines.
+- `components/analyze/ScenarioPreview.tsx`: small flat tree glyphs (one per several trees, at most 60) picturing the tree count typed on `/analyze`.
 - No maps, satellite imagery or GIS graphics anywhere (§8).
 
 ### 2.5 Avoid
@@ -105,7 +106,7 @@ Home (/)
 
 ## 4. Screens
 
-Each analysis screen uses `ScreenShell` (the `<main>` landmark with padding and a max width) and `PageHeader`: a Fraunces title (the page's only `h1`) and a one-paragraph description. There is no eyebrow and no step label above the title.
+Each analysis screen uses `ScreenShell` (the `<main>` landmark with padding and a max width) and `PageHeader`: a Fraunces title (the page's only `h1`) and a one-paragraph description. There is no eyebrow and no step label above the title. On load the title fades up (one short fade, not the word rise) and the description follows.
 
 ### Home (`/`)
 
@@ -123,11 +124,12 @@ A Server Component (`app/page.tsx`) composing sections from `components/home/`. 
 
 ### Screen 1: Input (`/analyze`)
 
-- Title "Describe the trees proposed for removal". Two columns on large screens: the form on the left; on the right a plain "What happens next" list and a privacy note. Both stack on mobile.
+- Title "Describe the trees proposed for removal". Two columns on large screens: the form on the left; on the right the `ScenarioPreview` card above a plain "What happens next" list and a privacy note. Both stack on mobile, and the right column fades up after the title.
+- `ScenarioPreview` is a flat white card that updates as the user types: location, tree count as a number and as a grid of small tree glyphs (new glyphs fade and scale in, removed ones fade out), area type, tree type, age and diameter, with "Not set" placeholders. It never calculates anything; the note says nothing is calculated until "Analyze Impact" is pressed. It has no live region, so typing is not announced.
 - `InputForm` is one white bordered panel. A helper row holds "Fill example scenario", which pre-fills the PRD demo scenario (Uttarakhand, Dehradun, urban, 500 trees, 25 years, 35 cm, tropical hardwood) and announces itself in a polite live region. It does not submit; the user still presses "Analyze Impact".
 - Fields are grouped in two fieldsets, Location and Trees, with sentence-case labels above the inputs: State (select of Indian states and union territories), District / location, Area type (Urban, Rural, Mixed as a segmented radio group with roving tabindex), Number of trees, Average tree age (years), Average trunk diameter (cm), Tree type (six categories including "Unknown / Mixed").
 - Validation uses the shared Zod schema: inline errors on blur and on submit, tied to their field with `aria-describedby`, with the PRD §18 copy for the tree count and missing age or diameter. Blank numeric fields count as missing, not zero.
-- The submit button "Analyze Impact" shows "Calculating..." and a CSS spinner while `POST /api/analyze` runs, and a `role="status"` message appears under the form. On success the result is saved and the user goes to `/impact`.
+- The submit button "Analyze Impact" shows "Calculating..." and a CSS spinner while `POST /api/analyze` runs, and a `role="status"` message appears under the form. Over the form, `CalculatingPanel` shows a white bordered card on a light veil (no dark backdrop, no blur): "Calculating your estimates" and the six pipeline stages (Biomass, Carbon, CO₂e, Sequestration, Canopy, Restoration). The active stage is highlighted, completed stages are checked and a solid progress line grows, on a timer. The stage list is `aria-hidden` and the panel adds no second live region. It never delays navigation: on success the result is saved and the user goes to `/impact` as soon as the response arrives. Under reduced motion the stages are listed without stepping.
 - States: a 400 shows the server message in a danger banner; a network error or 5xx shows "We could not calculate the results right now. Please check your connection and try again." with "Try again".
 
 ### Screen 2: Impact (`/impact`)
@@ -135,33 +137,34 @@ A Server Component (`app/page.tsx`) composing sections from `components/home/`. 
 - Title "Impact dashboard", with a one-paragraph description.
 - A one-line scenario sentence (location, area type, tree type, age and diameter).
 - If the engine returned warnings: an amber block "Please verify your inputs." followed by the warnings. It never blocks.
-- `MetricCard` grid (2 columns from `sm`, 1 on mobile): Trees removed ("Input value"), Estimated carbon impact (tonnes carbon), Estimated CO₂ equivalent (tonnes CO₂e), Annual sequestration loss (tonnes CO₂e/year). Each value renders at its final value. A formula button (`aria-expanded`) shows the formula with the actual factors from the report.
-- Full-width canopy card in hectares, "Approximate · Low confidence", an "Approximate" badge and the `CANOPY_DISCLAIMER` text.
-- `CarbonFlow`: a static table of Quantity, Step and Tonnes from biomass to carbon stock to CO₂ equivalent, using the carbon fraction from the report.
-- "Biomass method used": equation, wood density and source from `impact.method`.
+- `MetricCard` grid (2 columns from `sm`, 1 on mobile): Trees removed ("Input value"), Estimated carbon impact (tonnes carbon), Estimated CO₂ equivalent (tonnes CO₂e), Annual sequestration loss (tonnes CO₂e/year). The cards stagger in and each value counts up to its exact final value (the server HTML and screen-reader text always hold the final value). A formula button (`aria-expanded`) expands the formula with a short height and opacity animation, using the actual factors from the report.
+- Full-width canopy card in hectares, "Approximate · Low confidence", an "Approximate" badge and the `CANOPY_DISCLAIMER` text. The card is outside every reveal wrapper so the disclaimer is visible on first paint; only its figure counts up. The scenario line and the warnings block are static too.
+- `CarbonFlow`: an ordered list of three steps (above-ground biomass, carbon stock, CO₂ equivalent), each with its step text (for example "Biomass × 0.47") and tonnes as text, using the carbon fraction from the report. Once in view each solid connector line draws, then the step fades up and its value counts up.
+- "Biomass method used": equation, wood density and source from `impact.method`, fading up in view.
 - Next: "See restoration plan".
 
 ### Screen 3: Restoration (`/restoration`)
 
 - Title "Restoration plan", with a one-paragraph description.
-- `RestorationSummaryCard`: the initial planting requirement as the key figure, then a definition list of restoration target, assumed survival rate and the derivation string (for example `500 ÷ 0.80 = 625`, labelled survival-adjusted).
-- The amber equivalence block directly below (§6).
-- `PlantingGrid` with its text legend (for example "1 dot = 5 trees").
-- The suggested restoration horizon text and the `GrowthTimeline` of the four stages (Year 0 Planting, Years 1–3 Establishment, Years 3–5 Young trees, Years 5–10+ Maturing) as an ordered list.
+- `RestorationSummaryCard`: the initial planting requirement as the key figure (counts up), a definition list of restoration target, assumed survival rate and the derivation string (for example `500 ÷ 0.80 = 625`, labelled survival-adjusted, static), and below them the `PlantingEquation` whose terms appear in sequence before the result counts up.
+- The amber equivalence block directly below, static and outside every motion wrapper (§6).
+- `PlantingGrid` (`animated`) with its text legend (for example "1 dot = 5 trees"); the dots fill in staggered rows.
+- The suggested restoration horizon text and the `GrowthTimeline` of the four stages (Year 0 Planting, Years 1–3 Establishment, Years 3–5 Young trees, Years 5–10+ Maturing) as an ordered list. In view each marker appears, its text fades up and the line segment to the next marker draws (`scaleY` from the top); the last marker is filled.
 - Location considerations from the engine as a bullet list. For an unsupported state the PRD §18 sentence is shown once above the general items.
 
 ### Screen 4: Explanation (`/explanation`)
 
 - Title "What this means", with a one-paragraph description, and the static legend "Numbers: calculated by formulas" / "Words: written by AI" with small colour swatches.
-- `AIExplanationPanel` on the AI surface (§1 rule 1) with the "AI-generated" badge. Content: headline (`h2`), explanation, Key impacts, Recommendations, and Assumptions and Limitations as plain lists, with a source note (for example "Demo provider (sample text, not a live AI model)" or "Amazon Bedrock"). Text arrives whole; there is no typewriter effect.
+- `AIExplanationPanel` on the AI surface (§1 rule 1) with the "AI-generated" badge. Content: headline (`h2`), explanation, Key impacts, Recommendations, and Assumptions and Limitations as plain lists, with a source note (for example "Demo provider (sample text, not a live AI model)" or "Amazon Bedrock"). Text arrives whole: when the explanation loads its sections fade up in sequence inside the panel, while the mint surface stays put. No typewriter, shimmer or glow.
 - States:
   - Loading: "Generating explanation..." with a CSS spinner in a `role="status"` panel.
-  - Fallback: amber panel "Explanation temporarily unavailable. Your calculated results above are unaffected." with a short note, the server message and "Try again".
+  - Fallback: amber panel "Explanation temporarily unavailable. Your calculated results above are unaffected." with a short note, the server message and "Try again". Static, no entrance animation.
+- The legend never animates.
 - Next: "Responsible AI" (bordered variant).
 
 ### Screen 5: Responsible AI (`/responsible-ai`)
 
-- Title "Responsible AI in ReLeaf AI". `ResponsibleAISection` is a plain document: the PRD §21 intro, an h2 "Core product principle" with a three-row list (calculator, AI, user), then one h2 and paragraph each for Fairness, Transparency, Ethics, Privacy, Human oversight and Uncertainty (PRD §21 text unchanged). ScreenNav: "Back to explanation" and "Start a new analysis".
+- Title "Responsible AI in ReLeaf AI". `ResponsibleAISection` is a plain document: the PRD §21 intro, an h2 "Core product principle" with a three-row list (calculator, AI, user), then one h2 and paragraph each for Fairness, Transparency, Ethics, Privacy, Human oversight and Uncertainty (PRD §21 text unchanged). The three principle rows stagger in on load and each principle section fades up as it scrolls into view. ScreenNav: "Back to explanation" and "Start a new analysis".
 
 ### Shared states for Screens 2 to 4 (`AnalysisGate`)
 
@@ -174,20 +177,21 @@ A Server Component (`app/page.tsx`) composing sections from `components/home/`. 
 
 | Component | Used on | Notes |
 |---|---|---|
-| `InputForm` | `/analyze` | Controlled form, shared Zod schema, props `onSubmit`, `isLoading`; "Fill example scenario" (`DEMO_FORM_VALUES`) |
-| `MetricCard` | `/impact` | `label`, `value`, `unit`, `confidenceNote`, `formulaTooltip`, optional `badge`, `emphasis`, `children`; numbers formatted with `Intl.NumberFormat("en-IN")` |
-| `PlantingGrid` | `/restoration` | Static capped dot grid with text legend (`plantingGridScale`) |
+| `InputForm` | `/analyze` | Controlled form, shared Zod schema, props `onSubmit`, `isLoading`, `onValuesChange` (live preview only); "Fill example scenario" (`DEMO_FORM_VALUES`) |
+| `CalculatingPanel` | `/analyze` | Light panel over the form while the request runs; `PIPELINE_STAGES` stepped on a timer, stage list `aria-hidden` |
+| `ScenarioPreview` | `/analyze` | Flat card mirroring the form values; `previewCount` helper, at most 60 tree glyphs |
+| `MetricCard` | `/impact` | `label`, `value`, `unit`, `confidenceNote`, `formulaTooltip`, optional `badge`, `emphasis`, `children`; numeric values count up (`AnimatedNumber`, `en-IN`, up to 3 decimals); animated formula expand |
 | `AssumptionBadge` | `/impact`, `/restoration`, Home | Amber pill or block (`variant="block"`), always visible |
-| `RestorationSummaryCard` | `/restoration` | Requirement, target, survival, derivation, equivalence block, horizon, timeline, considerations |
-| `GrowthTimeline` | `/restoration` | Stages prop, static ordered list |
-| `CarbonFlow` | `/impact` | Static biomass, carbon, CO₂e table |
-| `AIExplanationPanel`, `AIBadge` | `/explanation` | `explanation`, `isLoading`, `error`, `source`, `onRetry`; mint panel with left border and text badge |
-| `ResponsibleAISection` | `/responsible-ai` | Static content, Server Component |
+| `RestorationSummaryCard` | `/restoration` | Requirement (count-up), target, survival, derivation, `PlantingEquation`, equivalence block, animated grid, horizon, timeline, considerations |
+| `GrowthTimeline` | `/restoration` | Stages prop, ordered list with markers and a line that grows stage by stage |
+| `CarbonFlow` | `/impact` | Ordered list of biomass, carbon, CO₂e steps with drawn connectors and count-ups |
+| `AIExplanationPanel`, `AIBadge` | `/explanation` | `explanation`, `isLoading`, `error`, `source`, `onRetry`; mint panel with left border and text badge; sections fade up in sequence |
+| `ResponsibleAISection` | `/responsible-ai` | Fixed copy, Server Component with scroll reveals |
 | `AnalysisGate` | `/impact`, `/restoration`, `/explanation` | Loading, empty, content (render prop) |
-| `ScreenShell`, `PageHeader`, `ScreenNav` | Analysis screens | Page shell; title and description (`title`, `description`, `aside`); back/next navigation |
+| `ScreenShell`, `PageHeader`, `ScreenNav` | Analysis screens | Page shell; title and description that fade up (`title`, `description`, `aside`); back/next navigation with the hover lift |
 | `Intro`, `WorkedExample`, `RestorationExample`, `CalculationMethod`, `Limitations`, `ClosingCTA` | Home | Server Components with small animated client parts |
 | `HowItWorks`, `MethodChain`, `Seedling` | Home | Client components (sticky product window, drawn chain, growing seedling) |
-| `PlantingEquation`, `PlantingGrid` (`animated`), `PlantingDots` | Home, `/restoration` | Equation term by term with count-up; dot grid filling in staggered rows |
+| `PlantingEquation`, `PlantingGrid` (`animated` or static), `PlantingDots` | Home, `/restoration` | Equation term by term with count-up; dot grid filling in staggered rows |
 | `ScenarioStepper` | Global header | One header for every route |
 | `Footer` | Global | Links and the static disclaimer |
 | `Logo` | Header, footer | SVG mark, props `className`, `showWordmark`, `animated` (one-time CSS draw, header only) |
@@ -228,7 +232,7 @@ Allowed motion:
 7. A growing timeline on `/restoration`: the vertical line draws as it scrolls into view and the stage markers appear in sequence.
 8. The biomass, carbon and CO₂e flow on `/impact`: the three steps reveal in sequence and the solid connector lines draw. No travelling dot, no glow.
 9. A light white calculating panel over the `/analyze` form while `POST /api/analyze` runs, stepping through the real pipeline stage names. It never delays navigation.
-10. A live scenario preview beside the `/analyze` form: a small flat panel showing the tree count as a dot preview and the selected location and tree type as the user types.
+10. A live scenario preview beside the `/analyze` form: a small flat panel showing the tree count as a tree-glyph preview and the selected location and tree type as the user types.
 11. A short opacity-only page cross-fade between routes (§3).
 12. A seedling-growing closing call to action on Home: a flat SVG stem and leaves draw once in view.
 

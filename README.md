@@ -26,14 +26,15 @@ It supports **SDG 15 (Life on Land)** and **SDG 13 (Climate Action)**. It is a p
 
 ## Features
 
-- **Home page** in a plain report style: a short introduction, a worked example computed by the real engine, the four steps, the calculation method with sources, and the limitations.
-- **Input form** with client-side validation using the same Zod schema as the server.
+- **Home page** in a calm, animated report style: a short introduction, a worked example computed by the real engine whose figures count up, a sticky "How it works" product window, the animated planting equation and dot grid, the calculation method with sources, and the limitations.
+- **Input form** with client-side validation using the same Zod schema as the server, a live scenario preview that mirrors the values as you type, and a calculating panel that steps through the pipeline stages while the request runs.
 - **Deterministic calculation engine** (`lib/calculations/`): biomass, carbon, CO₂e, annual sequestration loss and canopy area, using published allometric equations where available. Every coefficient lives in one file with its source.
-- **Impact dashboard** with formula panels on every metric, the biomass method used, a biomass to carbon to CO₂e chart, and soft "please verify" warnings for unusual inputs.
-- **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`), a multi-year timeline and location considerations.
+- **Impact dashboard** with count-up metric cards, expandable formula panels, the biomass method used, a biomass to carbon to CO₂e chain whose connectors draw step by step, and soft "please verify" warnings for unusual inputs.
+- **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`) shown term by term, a planting dot grid that fills in row by row, a growing multi-year timeline and location considerations.
 - **AI explanation** from a pluggable provider (offline mock or Amazon Bedrock models through the Converse API). The AI output is validated against a schema, retried once if malformed, and replaced with a static fallback on any failure. The calculated results never depend on the AI.
 - **Responsible AI page** covering fairness, transparency, ethics, privacy, human oversight and uncertainty.
 - **No database, no accounts.** The latest analysis is kept in the browser's `sessionStorage` only.
+- **Purposeful motion** with `motion` (`motion/react`): short, eased entrances that play once, in a flat light style with no gradients or glows. Reduced-motion users get the final state, all content is visible without JavaScript, and required disclaimers never animate. Smooth-scroll libraries are deliberately not used. See [design.md §7](./docs/design.md#7-motion-and-accessibility).
 
 ## Routes
 
@@ -44,7 +45,7 @@ It supports **SDG 15 (Life on Land)** and **SDG 13 (Climate Action)**. It is a p
 | `/impact` | Step 2: Impact | Metric cards, formulas, carbon chart, canopy disclaimer, input warnings |
 | `/restoration` | Step 3: Restoration | Planting requirement, derivation, equivalence disclaimer, timeline, location considerations |
 | `/explanation` | Step 4: Explanation | AI-generated explanation from `POST /api/explain`, with loading and fallback states |
-| `/responsible-ai` | Step 5: Responsible AI | Static Responsible AI content |
+| `/responsible-ai` | Step 5: Responsible AI | Responsible AI content (fixed copy) |
 | `POST /api/analyze` | API | Deterministic calculation |
 | `POST /api/explain` | API | AI explanation of the deterministic result |
 
@@ -311,16 +312,20 @@ ReLeaf-AI/
 │   ├── impact/page.tsx            # Step 2: renders ImpactView
 │   ├── restoration/page.tsx       # Step 3: renders RestorationView
 │   ├── explanation/page.tsx       # Step 4: renders ExplanationView
-│   ├── responsible-ai/page.tsx    # Step 5: static content
+│   ├── responsible-ai/page.tsx    # Step 5: Responsible AI content
 │   ├── api/analyze/route.ts       # POST: deterministic calculation
 │   ├── api/explain/route.ts       # POST: AI explanation with fallback
 │   ├── layout.tsx                 # Fonts, header (ScenarioStepper), Footer
 │   └── globals.css                # Design tokens and base styles
 ├── components/
-│   ├── home/                      # Intro, WorkedExample, HowItWorks, CalculationMethod, Limitations
+│   ├── home/                      # Intro, WorkedExample, HowItWorks, RestorationExample,
+│   │                              # CalculationMethod, MethodChain, Limitations, ClosingCTA, Seedling
+│   ├── motion/                    # Reveal, SplitText, AnimatedNumber, reduced-motion hook
+│   ├── analyze/                   # CalculatingPanel, ScenarioPreview
 │   ├── screen/                    # ScreenShell, PageHeader, ScreenNav, AnalysisGate
 │   ├── impact/                    # ImpactView, CarbonFlow
-│   ├── restoration/               # RestorationView, GrowthTimeline, PlantingGrid, planting-grid
+│   ├── restoration/               # RestorationView, GrowthTimeline, PlantingGrid, PlantingDots,
+│   │                              # PlantingEquation, planting-grid
 │   ├── explanation/               # ExplanationView
 │   └── *.tsx                      # InputForm, MetricCard, AssumptionBadge, RestorationSummaryCard,
 │                                  # AIExplanationPanel, ResponsibleAISection, ScenarioStepper, Footer, Logo
@@ -397,6 +402,7 @@ The Bedrock provider is tested only with a fake client. Run the app with real AW
 | Styling | Tailwind CSS (`@tailwindcss/postcss`) | v4 |
 | Validation | Zod | ^4.6.5 |
 | Icons | lucide-react | ^1.47.0 |
+| Animation | motion (`motion/react`) | ^14.14.0 |
 | Tests | Vitest | ^5.1.2 |
 | Lint | ESLint 9 with `eslint-config-next` | 16.3.5 |
 | Fonts | Fraunces (headings), Inter (body), IBM Plex Mono (numbers) via `next/font/google` | |
