@@ -4,11 +4,18 @@
  * PRD §12 (Restoration Model), §13 (location considerations), §18 (location fallback copy)
  *
  * Layout: one white panel with the initial planting requirement as the
- * lead figure and the equation beside it (restoration target ÷ assumed
- * survival rate, rounded up), the equivalence disclaimer in an amber block
- * directly below it, a static PlantingGrid, the restoration horizon as a
- * plain list and the location considerations as a bullet list. Section
- * titles are h2 under the page h1. Nothing is animated.
+ * lead figure, the survival assumption and the engine's derivation string
+ * beside it, and the PlantingEquation (restoration target ÷ assumed
+ * survival rate) below; then the equivalence disclaimer in an amber block
+ * directly below the panel, the PlantingGrid, the restoration horizon
+ * (GrowthTimeline) and the location considerations as a bullet list.
+ * Section titles are h2 under the page h1.
+ *
+ * Motion (design.md §7): the lead figure counts up (AnimatedNumber), the
+ * equation plays term by term, the grid fills in staggered rows and the
+ * timeline grows. The equivalence disclaimer, the derivation string and
+ * the location considerations are plain markup outside every motion
+ * wrapper, so they are visible on first paint and without JS.
  *
  * Requirements kept:
  * - The planting figure ALWAYS shows its derivation inline (never hidden)
@@ -17,6 +24,8 @@
  */
 
 import { AssumptionBadge } from "./AssumptionBadge";
+import { AnimatedNumber } from "@/components/motion";
+import { PlantingEquation } from "@/components/restoration/PlantingEquation";
 import { GrowthTimeline, type GrowthStage } from "@/components/restoration/GrowthTimeline";
 import { PlantingGrid } from "@/components/restoration/PlantingGrid";
 import { RESTORATION_STAGES, UNSUPPORTED_LOCATION_MESSAGE } from "@/lib/calculations/constants";
@@ -56,10 +65,12 @@ export function RestorationSummaryCard({
               Initial planting requirement
             </h2>
             <p className="mt-2 flex items-baseline gap-2">
-              <span className="metric-value text-4xl text-charcoal">
-                {fmt(report.initialPlantingRequirement)}
-                <span className="sr-only"> saplings</span>
-              </span>
+              <AnimatedNumber
+                value={report.initialPlantingRequirement}
+                maximumFractionDigits={0}
+                srSuffix="saplings"
+                className="metric-value text-4xl text-charcoal"
+              />
               <span className="text-sm text-charcoal/70" aria-hidden="true">saplings</span>
             </p>
             <p className="mt-2 text-xs font-semibold text-amber-ink">Estimated · Survival-adjusted</p>
@@ -83,6 +94,12 @@ export function RestorationSummaryCard({
             </div>
           </dl>
         </div>
+        <PlantingEquation
+          target={report.restorationTarget}
+          survivalRate={report.survivalRate}
+          requirement={report.initialPlantingRequirement}
+          className="mt-6 border-t border-charcoal/10 pt-6"
+        />
       </section>
 
       {/* Ecological equivalence disclaimer: non-dismissible, per PRD §8 and design.md. */}
@@ -97,6 +114,7 @@ export function RestorationSummaryCard({
         target={report.restorationTarget}
         survivalRate={report.survivalRate}
         headingLevel="h2"
+        animated
       />
 
       {/* Restoration horizon */}

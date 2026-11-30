@@ -2,7 +2,8 @@
  * Screen 5: Responsible AI
  * PRD §21, design.md §4 Screen 5
  *
- * Static informational screen listing the responsible AI principles.
+ * Informational screen listing the responsible AI principles; the copy is
+ * fixed and the sections reveal on scroll (ResponsibleAISection).
  * Content sourced directly from PRD §21. "Start a new analysis" links to /analyze.
  */
 

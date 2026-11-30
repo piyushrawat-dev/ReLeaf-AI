@@ -1,14 +1,19 @@
 /**
  * ResponsibleAISection: Screen 5 component
- * design.md §5: static content component
+ * design.md §5: content component (fixed copy, scroll reveals only)
  * PRD §21: Responsible AI Requirements, PRD §25: Core Product Principle
  *
  * Content sourced directly from PRD §21 (Fairness, Transparency, Ethics,
  * Privacy, Human Oversight, Uncertainty); copy is unchanged. Plain document
  * layout: an intro paragraph, the core product principle as a short list,
- * then one h2 section with a paragraph per principle. Server Component, no
- * icons and no animation. Doubles as internship-deliverable evidence.
+ * then one h2 section with a paragraph per principle. Server Component
+ * with no icons; the motion parts are the client Reveal primitives
+ * (design.md §7): the core-principle rows stagger in and each principle
+ * section fades up as it scrolls into view. Doubles as
+ * internship-deliverable evidence.
  */
+
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
 
 const SECTIONS = [
   {
@@ -68,22 +73,32 @@ export function ResponsibleAISection() {
           prioritizes honesty about its capabilities and limitations over
           impressive-sounding but unsupported claims.
         </p>
-        <ol className="mt-4 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-white">
+        <RevealGroup
+          as="ol"
+          immediate
+          delay={0.15}
+          stagger={0.12}
+          className="mt-4 divide-y divide-charcoal/10 rounded-lg border border-charcoal/10 bg-white"
+        >
           {PRINCIPLE.map(({ role, text }) => (
-            <li key={role} className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4">
+            <RevealItem
+              as="li"
+              key={role}
+              className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-4"
+            >
               <span className="font-semibold text-charcoal">{role}</span>
               <span className="text-charcoal/85">{text}</span>
-            </li>
+            </RevealItem>
           ))}
-        </ol>
+        </RevealGroup>
         <p className="mt-2 text-xs text-charcoal/70">Core Product Principle, PRD §25</p>
       </section>
 
       {SECTIONS.map(({ id, title, content }) => (
-        <section key={id} aria-labelledby={`rai-${id}`}>
+        <Reveal as="section" key={id} aria-labelledby={`rai-${id}`}>
           <h2 id={`rai-${id}`} className="text-2xl text-primary">{title}</h2>
           <p className="mt-3 leading-relaxed text-charcoal/85">{content}</p>
-        </section>
+        </Reveal>
       ))}
     </div>
   );

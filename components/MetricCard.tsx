@@ -3,8 +3,12 @@
  * design.md §5: props label, value, unit, confidenceNote, formulaTooltip
  *
  * Design requirements:
- * - White card, 1px border. Values use IBM Plex Mono (design.md §2.3) and
- *   render their final value immediately (no count-up)
+ * - White card, 1px border. Values use IBM Plex Mono (design.md §2.3).
+ *   Numeric values count up once in view (AnimatedNumber, design.md §7);
+ *   the exact final value is in the server HTML and the accessible text,
+ *   and reduced motion shows it immediately
+ * - The formula panel expands and collapses with a short height and
+ *   opacity animation (instant under reduced motion)
  * - Amber confidence note is always visible, never omitted
  * - Info button toggles the formula panel (aria-expanded/aria-controls)
  * - Screen-reader order: label, value, unit, confidence note
@@ -14,7 +18,10 @@
 "use client";
 
 import { useId, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Info } from "lucide-react";
+import { AnimatedNumber } from "@/components/motion";
+import { EASE_OUT } from "@/components/motion/Reveal";
 
 interface MetricCardProps {
   /** Metric label, e.g. "Estimated carbon impact" */
@@ -35,11 +42,6 @@ interface MetricCardProps {
   emphasis?: "default" | "feature";
 }
 
-/** Same grouping and precision (up to 3 decimals) used across the screens. */
-function formatValue(value: number): string {
-  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 3 }).format(value);
-}
-
 export function MetricCard({
   label,
   value,
@@ -52,7 +54,7 @@ export function MetricCard({
 }: MetricCardProps) {
   const [showFormula, setShowFormula] = useState(false);
   const formulaId = useId();
-  const display = typeof value === "number" ? formatValue(value) : value;
+  const reduced = useReducedMotion();
 
   return (
     <article className="flex h-full flex-col rounded-lg border border-charcoal/10 bg-white p-5">
@@ -79,10 +81,20 @@ export function MetricCard({
 
       {/* Value + unit: monospace treatment per design.md §2.3 */}
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className={`metric-value text-charcoal ${emphasis === "feature" ? "text-4xl" : "text-3xl"}`}>
-          {display}
-          <span className="sr-only"> {unit}</span>
-        </span>
+        {/* Same grouping and precision (up to 3 decimals) used across the screens. */}
+        {typeof value === "number" ? (
+          <AnimatedNumber
+            value={value}
+            maximumFractionDigits={3}
+            srSuffix={unit}
+            className={`metric-value text-charcoal ${emphasis === "feature" ? "text-4xl" : "text-3xl"}`}
+          />
+        ) : (
+          <span className={`metric-value text-charcoal ${emphasis === "feature" ? "text-4xl" : "text-3xl"}`}>
+            {value}
+            <span className="sr-only"> {unit}</span>
+          </span>
+        )}
         <span className="text-sm text-charcoal/70" aria-hidden="true">
           {unit}
         </span>
@@ -95,12 +107,23 @@ export function MetricCard({
 
       {formulaTooltip && (
         <div id={formulaId}>
-          {showFormula && (
-            <div className="mt-4 rounded-md border border-charcoal/10 bg-bg px-4 py-3">
-              <p className="text-xs font-semibold text-charcoal/75">Formula</p>
-              <p className="mt-1 font-mono text-xs leading-relaxed text-primary">{formulaTooltip}</p>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {showFormula && (
+              <motion.div
+                key="formula"
+                className="overflow-hidden"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.25, ease: EASE_OUT }}
+              >
+                <div className="mt-4 rounded-md border border-charcoal/10 bg-bg px-4 py-3">
+                  <p className="text-xs font-semibold text-charcoal/75">Formula</p>
+                  <p className="mt-1 font-mono text-xs leading-relaxed text-primary">{formulaTooltip}</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </article>

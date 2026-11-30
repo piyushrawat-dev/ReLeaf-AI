@@ -2,10 +2,13 @@
  * Screen 1: Input (/analyze)
  * PRD §17.3 Screen 1, design.md §4 Screen 1
  *
- * Two-column layout on desktop: the InputForm panel on the left and a
- * short "What happens next" note on the right (stacked below the form on
- * mobile). While the request runs the submit button shows "Calculating..."
- * and a role="status" message is announced; nothing delays navigation.
+ * Two-column layout on desktop: the InputForm panel on the left; on the
+ * right the live ScenarioPreview (mirrors the form values as they change)
+ * above a short "What happens next" note (stacked below the form on
+ * mobile). While the request runs the submit button shows "Calculating...",
+ * the page's persistent role="status" message is announced and the
+ * CalculatingPanel steps through the pipeline stages over the form
+ * (design.md §7 item 9); nothing delays navigation.
  * On a valid submit the page POSTs the input to /api/analyze, saves the
  * returned AnalysisResult in the analysis store (sessionStorage, no
  * database) and navigates to /impact. A 400 shows the server's validation
@@ -17,8 +20,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence } from "motion/react";
 import { AlertCircle, RotateCcw } from "lucide-react";
-import { InputForm } from "@/components/InputForm";
+import { InputForm, INITIAL_FORM_VALUES, type InputFormValues } from "@/components/InputForm";
+import { CalculatingPanel } from "@/components/analyze/CalculatingPanel";
+import { ScenarioPreview } from "@/components/analyze/ScenarioPreview";
+import { Reveal } from "@/components/motion";
 import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { setAnalysis } from "@/lib/state/analysis-store";
@@ -52,6 +59,7 @@ export default function AnalyzePage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<SubmitError | null>(null);
+  const [values, setValues] = useState<InputFormValues>(INITIAL_FORM_VALUES);
 
   const handleSubmit = async (data: TreeInput) => {
     setIsLoading(true);
@@ -115,14 +123,20 @@ export default function AnalyzePage() {
               </div>
             </div>
           )}
-          <InputForm onSubmit={handleSubmit} isLoading={isLoading} />
+          <div className="relative">
+            <InputForm onSubmit={handleSubmit} isLoading={isLoading} onValuesChange={setValues} />
+            <AnimatePresence>{isLoading && <CalculatingPanel key="calculating" />}</AnimatePresence>
+          </div>
           <p role="status" className="mt-3 text-sm text-charcoal/75">
             {isLoading ? "Calculating the estimates. This usually takes a moment." : ""}
           </p>
         </div>
 
-        <aside aria-labelledby="next-steps-title" className="lg:self-start">
-          <div className="rounded-lg border border-charcoal/12 bg-white p-5">
+        <aside aria-label="Scenario preview and next steps" className="space-y-4 lg:self-start">
+          <Reveal immediate delay={0.15}>
+            <ScenarioPreview values={values} />
+          </Reveal>
+          <Reveal immediate delay={0.25} className="rounded-lg border border-charcoal/12 bg-white p-5">
             <h2 id="next-steps-title" className="font-body text-base font-semibold text-charcoal">
               What happens next
             </h2>
@@ -139,7 +153,7 @@ export default function AnalyzePage() {
             <p className="mt-4 border-t border-charcoal/10 pt-4 text-sm leading-relaxed text-charcoal/75">
               No personal data is needed. Inputs are location names and tree measurements only, and results are kept in this browser tab.
             </p>
-          </div>
+          </Reveal>
         </aside>
       </div>
     </ScreenShell>

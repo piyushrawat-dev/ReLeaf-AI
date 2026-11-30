@@ -39,6 +39,8 @@ interface RevealProps {
   /** Play on mount instead of on scroll into view */
   immediate?: boolean;
   as?: RevealTag;
+  /** Accessible name reference, e.g. for a section */
+  "aria-labelledby"?: string;
 }
 
 export function Reveal({
@@ -48,6 +50,7 @@ export function Reveal({
   y = RISE,
   immediate = false,
   as = "div",
+  "aria-labelledby": labelledBy,
 }: RevealProps) {
   const prefersReducedMotion = useReducedMotion();
   const MotionTag = motion[as];
@@ -56,7 +59,13 @@ export function Reveal({
 
   if (prefersReducedMotion) {
     return (
-      <MotionTag className={className} initial={initial} animate={target} transition={{ duration: 0 }}>
+      <MotionTag
+        className={className}
+        aria-labelledby={labelledBy}
+        initial={initial}
+        animate={target}
+        transition={{ duration: 0 }}
+      >
         {children}
       </MotionTag>
     );
@@ -65,6 +74,7 @@ export function Reveal({
   return (
     <MotionTag
       className={className}
+      aria-labelledby={labelledBy}
       initial={initial}
       {...(immediate ? { animate: target } : { whileInView: target, viewport: VIEWPORT })}
       transition={{ duration: DURATION, ease: EASE_OUT, delay }}
@@ -85,6 +95,8 @@ interface RevealGroupProps {
   as?: RevealTag;
   /** Accessible name, e.g. for a list */
   "aria-label"?: string;
+  /** Accessible name reference, e.g. for an article */
+  "aria-labelledby"?: string;
 }
 
 const groupVariants = (stagger: number, delay: number): Variants => ({
@@ -110,6 +122,7 @@ export function RevealGroup({
   immediate = false,
   as = "div",
   "aria-label": ariaLabel,
+  "aria-labelledby": labelledBy,
 }: RevealGroupProps) {
   const prefersReducedMotion = useReducedMotion();
   const MotionTag = motion[as];
@@ -119,6 +132,7 @@ export function RevealGroup({
       <MotionTag
         className={className}
         aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
         variants={groupVariants(0, 0)}
         initial="hidden"
         animate="visible"
@@ -132,6 +146,7 @@ export function RevealGroup({
     <MotionTag
       className={className}
       aria-label={ariaLabel}
+      aria-labelledby={labelledBy}
       variants={groupVariants(stagger, delay)}
       initial="hidden"
       {...(immediate ? { animate: "visible" } : { whileInView: "visible", viewport: VIEWPORT })}

@@ -1,9 +1,10 @@
 /**
  * Required copy (PRD §11.5, §12.4, §18; design.md §6.5): the verbatim
- * equivalence disclaimer on Home, static and outside every motion start
- * state, the verbatim canopy disclaimer in ImpactView, the unsupported-location message in
- * RestorationSummaryCard, and the InputForm "Fill example scenario" button
- * with its polite live region. Rendered to static markup in Node; the
+ * equivalence disclaimer on Home and in RestorationSummaryCard, the
+ * verbatim canopy disclaimer in ImpactView and the unsupported-location
+ * message in RestorationSummaryCard, each static and outside every motion
+ * start state (no opacity:0 or aria-hidden ancestor), and the InputForm
+ * "Fill example scenario" button with its polite live region. Rendered to static markup in Node; the
  * analysis store is mocked so ImpactView renders a stored result.
  */
 
@@ -42,6 +43,23 @@ function ancestorsAt(html: string, index: number): string[] {
   return stack;
 }
 
+/** Asserts `text` occurs in `html` and no occurrence sits in a hidden motion start state. */
+function expectStaticCopy(html: string, text: string) {
+  let from = 0;
+  let found = 0;
+  for (;;) {
+    const at = html.indexOf(text, from);
+    if (at === -1) break;
+    found += 1;
+    for (const open of ancestorsAt(html, at)) {
+      expect(open).not.toMatch(/opacity:\s*0/);
+      expect(open).not.toContain("aria-hidden");
+    }
+    from = at + 1;
+  }
+  expect(found).toBeGreaterThan(0);
+}
+
 describe("Home page equivalence disclaimer", () => {
   const html = renderToStaticMarkup(createElement(HomePage));
 
@@ -50,19 +68,7 @@ describe("Home page equivalence disclaimer", () => {
   });
 
   it("is never inside a hidden motion start state", () => {
-    let from = 0;
-    let found = 0;
-    for (;;) {
-      const at = html.indexOf(EQUIVALENCE_DISCLAIMER, from);
-      if (at === -1) break;
-      found += 1;
-      for (const open of ancestorsAt(html, at)) {
-        expect(open).not.toMatch(/opacity:\s*0/);
-        expect(open).not.toContain("aria-hidden");
-      }
-      from = at + 1;
-    }
-    expect(found).toBeGreaterThan(0);
+    expectStaticCopy(html, EQUIVALENCE_DISCLAIMER);
   });
 });
 
@@ -70,6 +76,24 @@ describe("ImpactView", () => {
   it("shows the canopy disclaimer verbatim", () => {
     const html = renderToStaticMarkup(createElement(ImpactView));
     expect(html).toContain(CANOPY_DISCLAIMER);
+  });
+
+  it("keeps the canopy disclaimer outside every motion start state", () => {
+    expectStaticCopy(renderToStaticMarkup(createElement(ImpactView)), CANOPY_DISCLAIMER);
+  });
+});
+
+describe("RestorationSummaryCard static disclaimers", () => {
+  it("keeps the equivalence disclaimer and unsupported-location message outside motion start states", () => {
+    const html = renderToStaticMarkup(
+      createElement(RestorationSummaryCard, {
+        report: EXAMPLE_RESULT.restoration,
+        locationUnsupported: true,
+        locationConsiderations: [UNSUPPORTED_LOCATION_MESSAGE],
+      }),
+    ).replace(/\s+/g, " ");
+    expectStaticCopy(html, EQUIVALENCE_DISCLAIMER);
+    expectStaticCopy(html, UNSUPPORTED_LOCATION_MESSAGE);
   });
 });
 

@@ -15,14 +15,17 @@
  * "Fill example scenario" pre-fills the PRD demo scenario without
  * submitting and announces it in a polite live region. While a request is
  * in flight the submit button is disabled and shows a CSS spinner with
- * "Calculating...". No JS animation.
+ * "Calculating...". The form itself has no JS animation; optional
+ * onValuesChange reports every value change so /analyze can drive the live
+ * ScenarioPreview (design.md §7 item 10). Validation and submit are
+ * unaffected by it.
  *
  * "Unknown / Mixed" tree type must not block submission.
  */
 
 "use client";
 
-import { useState, useCallback, useId, useRef } from "react";
+import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { AlertCircle, ChevronDown } from "lucide-react";
 import { treeInputSchema, TREE_TYPES, TREE_TYPE_LABELS, AREA_TYPES, AREA_TYPE_LABELS, MAX_LOCATION_LENGTH } from "@/lib/validation/input-schema";
 import { INDIAN_STATES } from "@/lib/data/indian-states";
@@ -33,6 +36,8 @@ interface InputFormProps {
   onSubmit?: (data: TreeInput) => void;
   /** Whether the form is currently submitting */
   isLoading?: boolean;
+  /** Called with the raw field values whenever they change (live preview) */
+  onValuesChange?: (values: InputFormValues) => void;
 }
 
 /** Form field state (string values for controlled inputs) */
@@ -69,8 +74,13 @@ export const DEMO_FORM_VALUES: FormState = {
   treeType: "tropical_hardwood",
 };
 
-export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
+export function InputForm({ onSubmit, isLoading = false, onValuesChange }: InputFormProps) {
   const [form, setForm] = useState<FormState>(INITIAL_FORM_VALUES);
+
+  // Mirror the values to the parent (live preview only; read-only use).
+  useEffect(() => {
+    onValuesChange?.(form);
+  }, [form, onValuesChange]);
   const [filledNotice, setFilledNotice] = useState("");
   const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});

@@ -8,15 +8,18 @@
  * the metric cards in a 2-column grid with formula toggles (factors and
  * method taken from the report, never literals), the canopy card with the
  * PRD §11.5 disclaimer, the biomass -> carbon -> CO₂e table and the
- * biomass method used. All values render at their final value and nothing
- * is animated, so the warnings and the canopy disclaimer are visible on
- * first paint.
+ * biomass method used. Motion (design.md §7): the four metric cards stagger
+ * in and their values count up; the carbon chain reveals step by step; the
+ * method panel fades up. The scenario line, the warnings block and the
+ * canopy card (with its disclaimer) are not inside any reveal wrapper, so
+ * they are visible on first paint; only the canopy figure counts up.
  */
 
 "use client";
 
 import { MetricCard } from "@/components/MetricCard";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 import { AnalysisGate } from "@/components/screen/AnalysisGate";
 import { CarbonFlow } from "@/components/impact/CarbonFlow";
@@ -69,35 +72,43 @@ export function ImpactView() {
             )}
 
             {/* Metric cards: 2 columns desktop, 1 mobile */}
-            <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <MetricCard
-                label="Trees removed"
-                value={report.treeCount}
-                unit="trees"
-                confidenceNote="Input value"
-              />
-              <MetricCard
-                label="Estimated carbon impact"
-                value={report.carbon.total_tonnes}
-                unit="tonnes carbon"
-                confidenceNote="Estimated · Model-based"
-                formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
-              />
-              <MetricCard
-                label="Estimated CO₂ equivalent"
-                value={report.co2e.total_tonnes}
-                unit="tonnes CO₂e"
-                confidenceNote="Estimated · Model-based"
-                formulaTooltip={`CO₂e = Carbon (${fmt(report.carbon.total_tonnes)} t) × (44/12)`}
-              />
-              <MetricCard
-                label="Annual sequestration loss"
-                value={report.sequestration.annualLossCO2e_tonnes}
-                unit="tonnes CO₂e/year"
-                confidenceNote="Estimated · Approximate"
-                formulaTooltip={sequestrationFormula(report)}
-              />
-            </div>
+            <RevealGroup immediate className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <RevealItem className="h-full">
+                <MetricCard
+                  label="Trees removed"
+                  value={report.treeCount}
+                  unit="trees"
+                  confidenceNote="Input value"
+                />
+              </RevealItem>
+              <RevealItem className="h-full">
+                <MetricCard
+                  label="Estimated carbon impact"
+                  value={report.carbon.total_tonnes}
+                  unit="tonnes carbon"
+                  confidenceNote="Estimated · Model-based"
+                  formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
+                />
+              </RevealItem>
+              <RevealItem className="h-full">
+                <MetricCard
+                  label="Estimated CO₂ equivalent"
+                  value={report.co2e.total_tonnes}
+                  unit="tonnes CO₂e"
+                  confidenceNote="Estimated · Model-based"
+                  formulaTooltip={`CO₂e = Carbon (${fmt(report.carbon.total_tonnes)} t) × (44/12)`}
+                />
+              </RevealItem>
+              <RevealItem className="h-full">
+                <MetricCard
+                  label="Annual sequestration loss"
+                  value={report.sequestration.annualLossCO2e_tonnes}
+                  unit="tonnes CO₂e/year"
+                  confidenceNote="Estimated · Approximate"
+                  formulaTooltip={sequestrationFormula(report)}
+                />
+              </RevealItem>
+            </RevealGroup>
 
             {/* Canopy card: full width with the PRD §11.5 disclaimer verbatim */}
             <div className="mb-8">
@@ -118,7 +129,8 @@ export function ImpactView() {
             <CarbonFlow report={report} />
 
             {/* Method transparency (PRD §11.1) */}
-            <section
+            <Reveal
+              as="section"
               aria-labelledby="method-title"
               className="mt-4 rounded-lg border border-charcoal/10 bg-white p-5 text-sm leading-relaxed text-charcoal/80"
             >
@@ -131,7 +143,7 @@ export function ImpactView() {
                 D = average trunk diameter ({input.averageDiameter} cm). Source: {report.method.source}.
                 Estimated {fmt(report.biomass.perTree_kg)} kg of above-ground biomass per tree.
               </p>
-            </section>
+            </Reveal>
 
             <ScreenNav
               back={{ href: "/analyze", label: "Back to input" }}

@@ -7,7 +7,10 @@
  *   solid mint surface (bg-mist) with a left border in the secondary
  *   colour and a plain "AI-generated" text badge.
  * - Structured document layout, not a chat-bubble UI. Text renders as
- *   whole sections; no typewriter or entrance animation.
+ *   whole sections. When the explanation arrives the sections fade up in
+ *   sequence (RevealGroup, design.md §7); the mint surface and badge do not
+ *   animate. No typewriter, shimmer or glow. Loading and fallback states
+ *   are static apart from the CSS spinner.
  * - Loading: CSS spinner with "Generating explanation..." (role="status")
  * - Error: "Explanation temporarily unavailable. Your calculated results above are unaffected."
  *   in an amber block (role="status")
@@ -19,6 +22,7 @@
 "use client";
 
 import { AlertCircle, RotateCcw } from "lucide-react";
+import { RevealGroup, RevealItem } from "@/components/motion";
 import type { AIExplanation, AIExplanationSource } from "@/lib/types";
 
 interface AIExplanationPanelProps {
@@ -118,38 +122,48 @@ export function AIExplanationPanel({
 
   // ── Success State ──
   return (
-    <article aria-labelledby="ai-headline" className={`${AI_SURFACE} space-y-7 p-5 sm:p-6 md:p-8`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <RevealGroup
+      as="article"
+      immediate
+      stagger={0.12}
+      aria-labelledby="ai-headline"
+      className={`${AI_SURFACE} space-y-7 p-5 sm:p-6 md:p-8`}
+    >
+      <RevealItem className="flex flex-wrap items-start justify-between gap-3">
         <h2 id="ai-headline" className="max-w-3xl text-xl text-primary sm:text-2xl">
           {impact_summary.headline}
         </h2>
         <AIBadge />
-      </div>
+      </RevealItem>
 
-      <p className="max-w-3xl leading-relaxed text-charcoal/85">
+      <RevealItem as="p" className="max-w-3xl leading-relaxed text-charcoal/85">
         {impact_summary.explanation}
-      </p>
+      </RevealItem>
 
       {impact_summary.key_impacts.length > 0 && (
-        <TextList id="ai-key-impacts" title="Key impacts" items={impact_summary.key_impacts} />
+        <RevealItem>
+          <TextList id="ai-key-impacts" title="Key impacts" items={impact_summary.key_impacts} />
+        </RevealItem>
       )}
 
       {recommendations.length > 0 && (
-        <TextList id="ai-recommendations" title="Recommendations" items={recommendations} ordered />
+        <RevealItem>
+          <TextList id="ai-recommendations" title="Recommendations" items={recommendations} ordered />
+        </RevealItem>
       )}
 
       {(assumptions.length > 0 || limitations.length > 0) && (
-        <div className="grid gap-6 md:grid-cols-2">
+        <RevealItem className="grid gap-6 md:grid-cols-2">
           {assumptions.length > 0 && (
             <TextList id="ai-assumptions" title="Assumptions" items={assumptions} />
           )}
           {limitations.length > 0 && (
             <TextList id="ai-limitations" title="Limitations" items={limitations} />
           )}
-        </div>
+        </RevealItem>
       )}
 
-      <p className="border-t border-secondary/30 pt-4 text-sm leading-relaxed text-charcoal/80">
+      <RevealItem as="p" className="border-t border-secondary/30 pt-4 text-sm leading-relaxed text-charcoal/80">
         This text was written by an AI model from the calculated results. It may contain mistakes.
         The figures themselves come from the calculator, and the decision stays with you.
         {source && (
@@ -157,8 +171,8 @@ export function AIExplanationPanel({
             Source: {SOURCE_LABELS[source]}
           </span>
         )}
-      </p>
-    </article>
+      </RevealItem>
+    </RevealGroup>
   );
 }
 

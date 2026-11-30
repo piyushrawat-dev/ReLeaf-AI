@@ -11,7 +11,9 @@
  * offers a retry. Navigation is never blocked.
  *
  * A static legend above the panel tells readers which content is
- * calculated (white cards) and which is written by AI (mint panel).
+ * calculated (white cards) and which is written by AI (mint panel). When
+ * the explanation arrives its sections fade up in sequence inside the
+ * panel (design.md §7); the legend and the fallback text never animate.
  */
 
 "use client";
