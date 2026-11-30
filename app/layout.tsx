@@ -10,7 +10,8 @@
  *
  * Motion entrances are server-rendered in their start state (inline
  * opacity:0). The <noscript> style shows that start state as final when
- * JavaScript is off, so no content stays hidden.
+ * JavaScript is off, so no content stays hidden. Scale-only entrances add
+ * data-noscript-reveal and pathLength strokes add data-noscript-draw.
  */
 
 import type { Metadata } from "next";
@@ -66,11 +67,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-bg text-charcoal font-body">
         {/* Without JS, motion entrances never run; show their SSR start state
-            as final. Other entrances opt in with data-noscript-reveal. */}
+            as final. Other entrances opt in with data-noscript-reveal, and
+            SVG strokes drawn with pathLength opt in with data-noscript-draw. */}
         <noscript
           dangerouslySetInnerHTML={{
             __html:
-              '<style>[style*="opacity:0"],[data-noscript-reveal]{opacity:1!important;transform:none!important}</style>',
+              '<style>[style*="opacity:0"],[data-noscript-reveal]{opacity:1!important;transform:none!important}[data-noscript-draw]{stroke-dasharray:none!important;stroke-dashoffset:0!important}</style>',
           }}
         />
         <ScenarioStepper />

@@ -109,15 +109,17 @@ Each analysis screen uses `ScreenShell` (the `<main>` landmark with padding and 
 
 ### Home (`/`)
 
-A Server Component (`app/page.tsx`) composing Server Components from `components/home/`. Example figures come from `EXAMPLE_RESULT` (`lib/data/example-scenario.ts`), computed by the real engine for 500 tropical hardwood trees, 25 years, 35 cm, urban Pune, Maharashtra. No figure is typed by hand.
+A Server Component (`app/page.tsx`) composing sections from `components/home/`. Static text stays server-rendered; only the animated parts are small client components (§7). Example figures come from `EXAMPLE_RESULT` (`lib/data/example-scenario.ts`), computed by the real engine for 500 tropical hardwood trees, 25 years, 35 cm, urban Pune, Maharashtra, and from `lib/calculations/constants.ts`. No figure is typed by hand.
 
-| Section | Content |
+| Section | Content and motion |
 |---|---|
-| `Intro` | h1 "Estimate the impact of tree removal and plan the restoration", a short paragraph, "Start an analysis" (primary, to `/analyze`) and "How it works" (bordered, to `#how-it-works`). The right column holds `WorkedExample`. |
-| `WorkedExample` | h2 "Worked example": the scenario sentence, a definition list of stored carbon, CO₂ equivalent, annual sequestration lost, canopy area and saplings to plant with the `500 ÷ 0.80 = 625` derivation, the amber equivalence block and a caption. |
-| `HowItWorks` | h2 "How it works": a numbered list of four steps (describe the trees, calculate the impact, plan the restoration, read the explanation). |
-| `CalculationMethod` | h2 "Calculation method": a table of Quantity, Formula and Source built from `lib/calculations/constants.ts` (carbon fraction, CO₂/C ratio, sequestration factor, survival rate, with citations) and the restoration horizon sentence. Below `md` each row stacks as a block. |
-| `Limitations` | h2 "Limitations and responsible use": four bullets on what the tool does not do, the intended users and SDG 13 and 15, a link to `/responsible-ai` and a closing "Start an analysis" button. |
+| `Intro` | h1 "Estimate the impact of tree removal and plan the restoration" (word rise on load), a short paragraph, "Start an analysis" (primary, to `/analyze`) and "How it works" (bordered, to `#how-it-works`) fading up after the heading, then three short facts with icons that stagger in. The right column holds `WorkedExample`. |
+| `WorkedExample` | h2 "Worked example": the scenario sentence and a definition list of stored carbon, CO₂ equivalent, annual sequestration lost, canopy area and saplings to plant with the `500 ÷ 0.80 = 625` derivation. The list fades up and each figure counts up to its exact value. The amber equivalence block and the caption are static. |
+| `HowItWorks` | h2 "How it works" (word rise) and four steps (describe the trees, calculate the impact, plan the restoration, read the explanation). From `lg` the steps scroll past on the left while a sticky flat white product window on the right cross-fades between four mock screens (form, impact figures, planting equation with a mini grid, AI panel on mint with the "AI-generated" badge); the active step gets a filled number and a solid left border, and a solid progress line draws with scroll. Below `lg` the steps stack with each mock under its step, nothing sticky. Under reduced motion every step and mock is shown, unpinned. |
+| `RestorationExample` | h2 "From trees removed to saplings planted" (word rise), a sentence with the numbers, the `PlantingEquation` (terms appear in sequence, the result counts up), the amber equivalence block (static) and an animated `PlantingGrid` whose dots fill in staggered rows. |
+| `CalculationMethod` | h2 "Calculation method" (word rise), the `MethodChain` for the worked example (biomass, carbon, CO₂ equivalent, annual sequestration; nodes reveal in sequence and solid connector lines draw), then a table of Quantity, Formula and Source built from `lib/calculations/constants.ts` whose rows stagger in, and the restoration horizon sentence. Below `md` the chain and the table rows stack. |
+| `Limitations` | h2 "Limitations and responsible use" (word rise): four bullets that stagger in, the intended users and SDG 13 and 15, a link to `/responsible-ai` and the privacy sentence. |
+| `ClosingCTA` | The single closing call to action on a flat solid `bg-primary` band: a white h2 (word rise), secondary-light text, a white "Start an analysis" button and a flat SVG `Seedling` whose stem draws and leaves open once in view. |
 
 ### Screen 1: Input (`/analyze`)
 
@@ -183,7 +185,9 @@ A Server Component (`app/page.tsx`) composing Server Components from `components
 | `ResponsibleAISection` | `/responsible-ai` | Static content, Server Component |
 | `AnalysisGate` | `/impact`, `/restoration`, `/explanation` | Loading, empty, content (render prop) |
 | `ScreenShell`, `PageHeader`, `ScreenNav` | Analysis screens | Page shell; title and description (`title`, `description`, `aside`); back/next navigation |
-| `Intro`, `WorkedExample`, `HowItWorks`, `CalculationMethod`, `Limitations` | Home | Server Components |
+| `Intro`, `WorkedExample`, `RestorationExample`, `CalculationMethod`, `Limitations`, `ClosingCTA` | Home | Server Components with small animated client parts |
+| `HowItWorks`, `MethodChain`, `Seedling` | Home | Client components (sticky product window, drawn chain, growing seedling) |
+| `PlantingEquation`, `PlantingGrid` (`animated`), `PlantingDots` | Home, `/restoration` | Equation term by term with count-up; dot grid filling in staggered rows |
 | `ScenarioStepper` | Global header | One header for every route |
 | `Footer` | Global | Links and the static disclaimer |
 | `Logo` | Header, footer | SVG mark, props `className`, `showWordmark`, `animated` (one-time CSS draw, header only) |

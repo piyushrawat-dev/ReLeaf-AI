@@ -27,7 +27,7 @@ const DURATION = 0.55;
 const RISE = 16;
 const VIEWPORT = { once: true, amount: 0.25 } as const;
 
-type RevealTag = "div" | "section" | "li" | "ul" | "ol" | "article" | "header" | "span" | "p";
+type RevealTag = "div" | "section" | "li" | "ul" | "ol" | "article" | "header" | "span" | "p" | "tbody" | "tr";
 
 interface RevealProps {
   children: ReactNode;

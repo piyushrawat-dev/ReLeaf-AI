@@ -1,6 +1,7 @@
 /**
- * Required copy on the analysis screens (PRD §11.5, §18): the verbatim canopy
- * disclaimer in ImpactView, the unsupported-location message in
+ * Required copy (PRD §11.5, §12.4, §18; design.md §6.5): the verbatim
+ * equivalence disclaimer on Home, static and outside every motion start
+ * state, the verbatim canopy disclaimer in ImpactView, the unsupported-location message in
  * RestorationSummaryCard, and the InputForm "Fill example scenario" button
  * with its polite live region. Rendered to static markup in Node; the
  * analysis store is mocked so ImpactView renders a stored result.
@@ -22,7 +23,48 @@ vi.mock("@/lib/state/analysis-store", async (importOriginal) => {
 import { ImpactView } from "@/components/impact/ImpactView";
 import { RestorationSummaryCard } from "@/components/RestorationSummaryCard";
 import { InputForm } from "@/components/InputForm";
+import HomePage from "@/app/page";
 import { CANOPY_DISCLAIMER, UNSUPPORTED_LOCATION_MESSAGE } from "@/lib/calculations/constants";
+
+const EQUIVALENCE_DISCLAIMER =
+  "This planting number is a planning estimate. It does not mean these trees are immediately ecologically equivalent to the mature trees removed.";
+
+const VOID_TAGS = new Set(["area", "br", "col", "hr", "img", "input", "link", "meta", "path", "source", "wbr"]);
+
+/** Opening tags of the elements that enclose the text at `index` in `html`. */
+function ancestorsAt(html: string, index: number): string[] {
+  const stack: string[] = [];
+  for (const match of html.slice(0, index).matchAll(/<\/?([a-zA-Z0-9]+)[^>]*?(\/?)>/g)) {
+    const [tag, name, selfClosing] = match;
+    if (tag.startsWith("</")) stack.pop();
+    else if (!selfClosing && !VOID_TAGS.has(name.toLowerCase())) stack.push(tag);
+  }
+  return stack;
+}
+
+describe("Home page equivalence disclaimer", () => {
+  const html = renderToStaticMarkup(createElement(HomePage));
+
+  it("appears verbatim", () => {
+    expect(html).toContain(EQUIVALENCE_DISCLAIMER);
+  });
+
+  it("is never inside a hidden motion start state", () => {
+    let from = 0;
+    let found = 0;
+    for (;;) {
+      const at = html.indexOf(EQUIVALENCE_DISCLAIMER, from);
+      if (at === -1) break;
+      found += 1;
+      for (const open of ancestorsAt(html, at)) {
+        expect(open).not.toMatch(/opacity:\s*0/);
+        expect(open).not.toContain("aria-hidden");
+      }
+      from = at + 1;
+    }
+    expect(found).toBeGreaterThan(0);
+  });
+});
 
 describe("ImpactView", () => {
   it("shows the canopy disclaimer verbatim", () => {

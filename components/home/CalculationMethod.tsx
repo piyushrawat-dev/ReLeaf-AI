@@ -6,8 +6,13 @@
  * Coefficients and the allometric citations are imported from
  * lib/calculations/constants.ts. The remaining source notes are written here
  * and mirror the comments in that file, so update both together.
- * Server Component, no motion.
+ * Server Component. Motion (design.md §7): the h2 words rise in, the worked
+ * example chain above the table draws step by step (MethodChain) and the
+ * table rows stagger in. The restoration horizon sentence is static.
  */
+
+import { RevealGroup, RevealItem, SplitText } from "@/components/motion";
+import { MethodChain } from "@/components/home/MethodChain";
 
 import {
   CARBON_FRACTION,
@@ -57,14 +62,19 @@ const ROWS = [
 export function CalculationMethod() {
   return (
     <section aria-labelledby="method-heading" className="border-b border-charcoal/10 px-4 sm:px-6">
-      <div className="mx-auto max-w-6xl py-12 lg:py-14">
-        <h2 id="method-heading" className="font-heading text-2xl text-primary sm:text-3xl">
-          Calculation method
-        </h2>
+      <div className="mx-auto max-w-6xl py-14 lg:py-20">
+        <SplitText
+          as="h2"
+          id="method-heading"
+          className="font-heading text-2xl text-primary sm:text-3xl"
+          text="Calculation method"
+        />
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-charcoal/80">
           Each figure is computed by a fixed formula from the inputs. The same
-          inputs always give the same results.
+          inputs always give the same results. For the worked example:
         </p>
+
+        <MethodChain />
 
         <div className="mt-8 overflow-hidden rounded-lg border border-charcoal/10 bg-white">
           <table className="w-full border-collapse text-left text-sm">
@@ -75,9 +85,9 @@ export function CalculationMethod() {
                 <th scope="col" className="w-80 px-4 py-3 font-semibold">Source</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-charcoal/10">
+            <RevealGroup as="tbody" stagger={0.06} className="divide-y divide-charcoal/10">
               {ROWS.map((row) => (
-                <tr key={row.quantity} className="block px-4 py-3 md:table-row md:p-0">
+                <RevealItem as="tr" key={row.quantity} className="block px-4 py-3 md:table-row md:p-0">
                   <th scope="row" className="block font-semibold text-charcoal md:table-cell md:px-4 md:py-3 md:align-top">
                     {row.quantity}
                   </th>
@@ -89,9 +99,9 @@ export function CalculationMethod() {
                     <span className="block font-semibold md:hidden">Source</span>
                     {row.source}
                   </td>
-                </tr>
+                </RevealItem>
               ))}
-            </tbody>
+            </RevealGroup>
           </table>
         </div>
 
