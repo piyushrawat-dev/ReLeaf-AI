@@ -1,6 +1,6 @@
 # ReLeaf AI: Design
 
-**Version:** 4.0 (restrained report UI)
+**Version:** 5.0 (calm, animated report: the flat light visuals of 4.0 with short, purposeful motion)
 **Companions:** [PRD.md](./PRD.md), [architecture.md](./architecture.md)
 
 This document describes the visual language, the Home page, the five analysis screens, motion and the copy rules of ReLeaf AI. Section numbers are cited from code comments, so keep them stable.
@@ -63,7 +63,7 @@ Sizes stay moderate: the Home `h1` is `text-4xl` (`text-5xl` from `lg`), screen 
 ### 2.4 Iconography and Illustration
 
 - lucide-react line icons only, and only where an icon carries meaning: warning and info in callouts, the arrow in primary and navigation buttons, the formula toggle and external links. Cards and list items have no decorative icon badges.
-- `components/Logo.tsx`: static inline SVG mark that inherits text color.
+- `components/Logo.tsx`: inline SVG mark that inherits text color. In the header it draws itself once on first load (§7); in the footer it is static.
 - `components/restoration/PlantingGrid.tsx`: static dot grid for a planting requirement (green dots replace the trees removed, amber dots cover expected losses). `plantingGridScale` in `planting-grid.ts` picks one dot per 1, 2, 5, 10, 20, 50... trees so at most 150 dots render. The grid is `aria-hidden` and its legend gives the same numbers as text. Used on `/restoration`.
 - `components/restoration/GrowthTimeline.tsx`: static ordered list of the restoration stages.
 - `components/impact/CarbonFlow.tsx`: static table from biomass to carbon to CO₂ equivalent.
@@ -71,11 +71,18 @@ Sizes stay moderate: the Home `h1` is `text-4xl` (`text-5xl` from `lg`), screen 
 
 ### 2.5 Avoid
 
-These do not belong anywhere in the UI:
+Motion is allowed only as listed in §7. These visual effects stay banned everywhere in the UI:
 
-- gradients (backgrounds or text), glassmorphism and backdrop blur, glows and blurred blobs, grain, dot-grid or decorative backgrounds
-- particles or canvas effects, marquee bands, parallax, magnetic, tilt or spotlight effects, animated or conic borders, shimmer, pulsing dots
-- count-up numbers, word-by-word or letter-by-letter headings, highlighted words in headings, scroll-driven or page-transition animation
+- gradients of any kind (backgrounds, text, borders, or masks used as visual gradients)
+- glassmorphism, backdrop blur and semi-transparent bars
+- glows, blurred blobs and glow box-shadows; `shadow-soft` is the only shadow
+- grain or noise textures and dot-grid decorative backgrounds
+- particles, canvas effects and fireflies
+- conic, animated or rotating borders, shimmer, travelling glow dots and pulsing rings
+- highlighted or gradient-coloured words in headings
+- dark "forest night" sections and a huge footer wordmark (one flat solid forest-green band is allowed for the closing call to action on Home, with AA-contrast text)
+- marquee bands, parallax, pointer tilt, magnetic buttons and spotlight cards
+- smooth-scroll libraries and scroll hijacking, scroll progress bars, typewriter AI text
 - small uppercase eyebrow labels above headings
 - emoji, exclamation marks, marketing copy (unlock, empower, seamless, revolutionize, cutting-edge, harness, journey) and em dashes
 
@@ -89,9 +96,9 @@ Home (/)
         Step 1               Step 2              Step 3                       Step 4                         Step 5
 ```
 
-- **Header (`ScenarioStepper`)**: one header on every route, Home included. A sticky white bar with a 1px bottom border, the logo on the left and the numbered five-step nav on the right. The current step has `aria-current="step"`, a filled number and a bold underlined label, so colour is not the only signal. "Step N of 5" is spelled out as text. On small screens only the current step keeps its label; the others collapse to their numbers.
+- **Header (`ScenarioStepper`)**: one header on every route, Home included. A sticky solid white bar with a 1px bottom border (the `shadow-soft` hairline appears once the page scrolls; no blur, no transparency), the logo on the left and the numbered five-step nav on the right. The current step has `aria-current="step"`, a filled number and a bold underlined label, so colour is not the only signal. "Step N of 5" is spelled out as text. On small screens only the current step keeps its label; the others collapse to their numbers.
 - **ScreenNav**: back and next buttons at the bottom of each analysis screen, above a 1px top border. Next is a solid primary button (or a bordered button with `nextVariant="quiet"`); back is a bordered button. The step position is shown only in the header.
-- **Page changes** are plain route changes. There are no page transitions.
+- **Page changes** use a short opacity-only cross-fade (about 200ms) through React `<ViewTransition>` in `app/template.tsx`. The header and footer do not fade. Browsers without the View Transitions API, and users with reduced motion, get an instant swap.
 - **Footer**: on every page. Links to all screens including Responsible AI, and the static disclaimer (§6).
 
 ---
@@ -179,7 +186,8 @@ A Server Component (`app/page.tsx`) composing Server Components from `components
 | `Intro`, `WorkedExample`, `HowItWorks`, `CalculationMethod`, `Limitations` | Home | Server Components |
 | `ScenarioStepper` | Global header | One header for every route |
 | `Footer` | Global | Links and the static disclaimer |
-| `Logo` | Header, footer | Static SVG mark, props `className`, `showWordmark` |
+| `Logo` | Header, footer | SVG mark, props `className`, `showWordmark`, `animated` (one-time CSS draw, header only) |
+| `Reveal`, `RevealGroup`, `RevealItem`, `SplitText`, `AnimatedNumber`, `usePrefersReducedMotion` | Home and analysis screens | `components/motion/`: reduced-motion-aware primitives built on `motion/react` (§7) |
 
 ---
 
@@ -203,9 +211,40 @@ A Server Component (`app/page.tsx`) composing Server Components from `components
 
 ### Motion
 
-- No JavaScript animation library, no smooth-scroll library and no page transitions. Content renders in its final state and numbers show their final value immediately.
-- The only motion is CSS: colour and border transitions on hover and focus (150ms or less) and a CSS spinner for in-flight requests (Input submit, `AnalysisGate` loading, AI explanation loading). In-page anchor links use the browser's native `scroll-behavior: smooth` when the user has no reduced-motion preference.
-- Under `prefers-reduced-motion: reduce`, `app/globals.css` sets `scroll-behavior: auto` and cuts all CSS transition and animation durations to near zero.
+The site reads like a calm report that moves where motion explains something. Animation uses `motion` (`motion/react`) for JavaScript-driven entrances and plain CSS for the logo, hover states and page changes.
+
+Allowed motion:
+
+1. Word-by-word rise for the Home `h1` and the Home section `h2`s only (`SplitText`), with no highlighted words. Analysis screen titles use a single short fade-up.
+2. Scroll reveals: a fade and small rise, staggered for lists and cards (`Reveal`, `RevealGroup`, `RevealItem`), on Home sections and analysis screen content.
+3. Count-up of calculated numbers (`AnimatedNumber`, about 0.9s) on the Home worked example and the Impact and Restoration key figures. It ends on the exact value formatted by the same `en-IN` rule the static UI uses.
+4. The header logo draws its stroke once on first load (CSS, flat solid colour).
+5. A sticky "How it works" section on Home: on desktop a flat white product window that changes content per step as the four steps scroll past (cross-fade); on mobile a plain stacked list.
+6. The restoration equation `500 ÷ 0.80 = 625` with its terms appearing in sequence and the result counting up, and the planting dot grid filling in staggered rows, on Home and `/restoration`.
+7. A growing timeline on `/restoration`: the vertical line draws as it scrolls into view and the stage markers appear in sequence.
+8. The biomass, carbon and CO₂e flow on `/impact`: the three steps reveal in sequence and the solid connector lines draw. No travelling dot, no glow.
+9. A light white calculating panel over the `/analyze` form while `POST /api/analyze` runs, stepping through the real pipeline stage names. It never delays navigation.
+10. A live scenario preview beside the `/analyze` form: a small flat panel showing the tree count as a dot preview and the selected location and tree type as the user types.
+11. A short opacity-only page cross-fade between routes (§3).
+12. A seedling-growing closing call to action on Home: a flat SVG stem and leaves draw once in view.
+
+Hover: buttons and cards may lift 1-2px with a border or colour change (`.lift`, CSS, 200ms or less). Spinners for in-flight requests stay CSS. In-page anchor links use the browser's native `scroll-behavior: smooth` when the user has no reduced-motion preference.
+
+Timing rules:
+
+- Animate only `transform` and `opacity` (plus SVG `pathLength` and `scaleY` for drawn lines), so nothing causes layout shift or jank.
+- Rises are at most 24px. Easing is ease-out, about 0.4-0.7s, with 0.06-0.08s staggers.
+- Every entrance plays once (`whileInView` with `viewport.once`). Nothing loops.
+
+Content rules:
+
+- Required disclaimers (§6.5) are plain server markup. They are never placed inside a `Reveal`, `SplitText`, count-up or any other motion wrapper, and are visible on first paint.
+- Without JavaScript all content is visible: motion entrances are server-rendered in their start state (inline `opacity:0`), and a `<noscript>` style in `app/layout.tsx` shows that state as final. Count-ups render their final value in the server HTML and in their screen-reader text.
+- AI content stays on the flat mint panel with the "AI-generated" badge and arrives whole.
+
+Reduced motion: under `prefers-reduced-motion: reduce`, every primitive renders its final state with no animation (motion's `useReducedMotion`, or `usePrefersReducedMotion` for components that change markup), count-ups show the final value, and `app/globals.css` turns off the logo draw, the hover lift, the page cross-fade and smooth scrolling, and cuts all other CSS transition and animation durations to near zero.
+
+Left out on purpose: Lenis smooth scrolling (scroll hijacking feels unnatural on projector trackpads and fights native anchors), a facts marquee (moving text competes with the speaker), pointer-tilt cards and magnetic buttons (playful, no information), a pointer-leaning tree and scroll parallax (decorative), a scroll progress bar and typewriter AI text.
 
 ### Accessibility
 
