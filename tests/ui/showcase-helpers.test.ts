@@ -1,7 +1,7 @@
 /**
  * Showcase UI helpers (design.md §4, §7): planting grid dot capping, the
  * Scenario preview count parser, SplitText's screen-reader copy and the
- * PageHeader step eyebrow and the Marquee pause control. Rendered to static markup in Node; no DOM needed.
+ * Marquee pause control. Rendered to static markup in Node; no DOM needed.
  */
 
 import { createElement } from "react";
@@ -11,7 +11,6 @@ import { MAX_GRID_DOTS, plantingGridScale } from "@/components/restoration/plant
 import { PlantingGrid } from "@/components/restoration/PlantingGrid";
 import { previewCount } from "@/components/analyze/ScenarioPreview";
 import { SplitText } from "@/components/motion/SplitText";
-import { PageHeader } from "@/components/motion/PageHeader";
 import { Marquee } from "@/components/motion/Marquee";
 
 describe("plantingGridScale", () => {
@@ -62,17 +61,6 @@ describe("SplitText", () => {
     expect(html).toContain('<span class="sr-only">Plan the restoration</span>');
     expect(html).toContain('aria-hidden="true"');
     expect(html.startsWith("<h2")).toBe(true);
-  });
-});
-
-describe("PageHeader", () => {
-  it("renders one h1 and the step eyebrow", () => {
-    const html = renderToStaticMarkup(
-      createElement(PageHeader, { step: 3, eyebrow: "Restoration", title: "Restoration Plan" }),
-    );
-    expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain("Step 3 of 5 · Restoration");
-    expect(html).toContain('<span class="sr-only">Restoration Plan</span>');
   });
 });
 

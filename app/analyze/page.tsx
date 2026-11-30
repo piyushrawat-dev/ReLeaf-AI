@@ -19,11 +19,12 @@
 import { useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
-import { ClipboardList, Calculator, Sprout, Bot, ShieldCheck, Lock, AlertCircle, RotateCcw } from "lucide-react";
+import { Calculator, Sprout, Bot, ShieldCheck, Lock, AlertCircle, RotateCcw } from "lucide-react";
 import { InputForm, INITIAL_FORM_VALUES, type InputFormValues } from "@/components/InputForm";
 import { ScenarioPreview } from "@/components/analyze/ScenarioPreview";
 import { CalculatingOverlay } from "@/components/analyze/CalculatingOverlay";
-import { PageHeader, Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
+import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { setAnalysis } from "@/lib/state/analysis-store";
 import type { AnalysisResult, TreeInput } from "@/lib/types";
@@ -96,12 +97,8 @@ export default function AnalyzePage() {
   return (
     <ScreenShell width="wide">
       <PageHeader
-        step={1}
-        eyebrow="Input"
-        icon={<ClipboardList className="h-3.5 w-3.5" />}
         title="Describe the trees proposed for removal"
-        highlightWords={[5]}
-        subtitle="Enter a few details. We estimate the environmental impact and build a restoration planting plan."
+        description="Enter a few details. We estimate the environmental impact and build a restoration planting plan."
       />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">

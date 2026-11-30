@@ -1,19 +1,17 @@
 /**
  * Root layout: fonts, metadata, global header and footer.
  * design.md §2.3 (typography), §5 (global header / footer), §6 (footer
- * disclaimer always visible), §7 (motion: Lenis smooth scrolling, page
- * transitions in app/template.tsx).
+ * disclaimer always visible), §7 (no page transitions or scripted scrolling;
+ * pages swap instantly).
  *
- * The footer renders here, outside the page template and outside every
- * motion wrapper, so its disclaimer is static on every route.
+ * The footer renders here, on every route, as static server markup so its
+ * disclaimer is visible on first paint and without JavaScript.
  */
 
 import type { Metadata } from "next";
 import { Fraunces, Inter, IBM_Plex_Mono } from "next/font/google";
 import { ScenarioStepper } from "@/components/ScenarioStepper";
 import { Footer } from "@/components/Footer";
-import { SmoothScroll } from "@/components/motion/SmoothScroll";
-import "lenis/dist/lenis.css";
 import "./globals.css";
 
 // ─── Fonts per design.md §2.3 ───
@@ -41,7 +39,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 // ─── SEO Metadata ───
 export const metadata: Metadata = {
-  title: "ReLeaf AI: Measure the Impact. Plan the Restoration.",
+  title: "ReLeaf AI: tree removal impact and restoration planning",
   description:
     "AI-assisted environmental decision-support tool that estimates the ecological impact of tree removal and generates restoration-oriented planting plans.",
   keywords: [
@@ -70,7 +68,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               '<style>[style*="opacity:0"],[data-noscript-reveal]{opacity:1!important;transform:none!important}</style>',
           }}
         />
-        <SmoothScroll />
         <ScenarioStepper />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />

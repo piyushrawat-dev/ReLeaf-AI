@@ -1,10 +1,13 @@
 /**
- * AssumptionBadge: reusable amber pill / callout for assumptions and caveats.
+ * AssumptionBadge: amber pill / callout for assumptions and caveats.
  * design.md §5, §6: always visible, never a dismissible toast.
  *
- * Used on Screens 2-3. Text and icons use the darker amber-ink token so the
- * copy meets WCAG AA contrast on the amber-bg surface; the brighter amber is
- * kept for borders and the accent stripe only.
+ * Used on Screens 2-3. Text uses the darker amber-ink token (block copy in
+ * charcoal) so it meets WCAG AA contrast on the amber-bg surface; the
+ * brighter amber is used for borders only.
+ *
+ * - inline: small bordered text pill, no icon.
+ * - block: amber block with a left border and one warning icon.
  */
 
 import { AlertTriangle } from "lucide-react";
@@ -16,33 +19,26 @@ interface AssumptionBadgeProps {
   variant?: "inline" | "block";
 }
 
-export function AssumptionBadge({
-  children,
-  variant = "inline",
-}: AssumptionBadgeProps) {
+export function AssumptionBadge({ children, variant = "inline" }: AssumptionBadgeProps) {
   if (variant === "block") {
     return (
       <div
-        className="relative flex items-start gap-3 overflow-hidden rounded-xl border border-amber/40 bg-amber-bg py-3.5 pl-5 pr-4"
+        className="flex items-start gap-3 rounded-md border border-amber/40 border-l-4 border-l-amber bg-amber-bg px-4 py-3"
         role="note"
         aria-label="Assumption or limitation"
       >
-        <span className="absolute inset-y-0 left-0 w-1 bg-amber" aria-hidden="true" />
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber/15" aria-hidden="true">
-          <AlertTriangle className="h-4 w-4 text-amber-ink" />
-        </span>
-        <p className="text-sm leading-relaxed text-charcoal/85">{children}</p>
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-ink" aria-hidden="true" />
+        <p className="text-sm leading-relaxed text-charcoal/90">{children}</p>
       </div>
     );
   }
 
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-amber/40 bg-amber-bg px-3 py-1 text-xs font-semibold text-amber-ink"
+      className="inline-flex items-center rounded border border-amber/50 bg-amber-bg px-2 py-0.5 text-xs font-medium text-amber-ink"
       role="note"
       aria-label="Assumption"
     >
-      <AlertTriangle className="h-3 w-3" aria-hidden="true" />
       {children}
     </span>
   );

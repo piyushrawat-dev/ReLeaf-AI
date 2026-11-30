@@ -18,7 +18,7 @@
 
 "use client";
 
-import { TreesIcon, CloudOff, Wind, Shrub, Leaf, MapPin, BookOpen, Sparkles } from "lucide-react";
+import { MapPin, BookOpen, Sparkles } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
 import { AnimatedNumber, Reveal, RevealGroup, RevealItem } from "@/components/motion";
@@ -151,7 +151,6 @@ export function ImpactView() {
                   value={report.treeCount}
                   unit="trees"
                   confidenceNote="Input value"
-                  icon={<TreesIcon className="h-5 w-5" />}
                 />
               </RevealItem>
 
@@ -162,7 +161,6 @@ export function ImpactView() {
                   unit="tonnes carbon"
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
-                  icon={<Leaf className="h-5 w-5" />}
                 />
               </RevealItem>
 
@@ -173,7 +171,6 @@ export function ImpactView() {
                   unit="tonnes CO₂e"
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`CO₂e = Carbon (${fmt(report.carbon.total_tonnes)} t) × (44/12)`}
-                  icon={<CloudOff className="h-5 w-5" />}
                 />
               </RevealItem>
 
@@ -184,7 +181,6 @@ export function ImpactView() {
                   unit="tonnes CO₂e/year"
                   confidenceNote="Estimated · Approximate"
                   formulaTooltip={sequestrationFormula(report)}
-                  icon={<Wind className="h-5 w-5" />}
                 />
               </RevealItem>
             </RevealGroup>
@@ -198,7 +194,6 @@ export function ImpactView() {
                 unit="hectares"
                 confidenceNote="Approximate · Low confidence"
                 formulaTooltip={`Canopy = Trees × Estimated crown area (~${report.canopy.perTree_m2} m² per tree)`}
-                icon={<Shrub className="h-5 w-5" />}
                 badge={<AssumptionBadge>Approximate</AssumptionBadge>}
                 emphasis="feature"
               >
