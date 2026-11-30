@@ -170,7 +170,7 @@ function TextList({ id, title, items, ordered = false }: { id: string; title: st
         {title}
       </h3>
       <List
-        className={`${ordered ? "list-decimal" : "list-disc"} space-y-1.5 pl-5 text-sm leading-relaxed text-charcoal/85 marker:text-charcoal/60`}
+        className={`${ordered ? "list-decimal" : "list-disc"} space-y-1.5 pl-5 text-sm leading-relaxed text-charcoal/85 marker:text-charcoal/70`}
       >
         {items.map((item, i) => (
           <li key={i}>{item}</li>

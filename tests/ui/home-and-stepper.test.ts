@@ -43,8 +43,9 @@ describe("Home page", () => {
 
   it("labels the formula and source cells for the mobile table layout", () => {
     const html = renderToStaticMarkup(createElement(CalculationMethod));
-    expect(html.match(/md:hidden">Formula</g)?.length).toBeGreaterThan(0);
-    expect(html.match(/md:hidden">Source</g)?.length).toBeGreaterThan(0);
+    // One "Formula" and one "Source" column header, plus a label in every row.
+    expect(html.match(/>Formula</g)?.length).toBeGreaterThan(1);
+    expect(html.match(/>Source</g)?.length).toBeGreaterThan(1);
   });
 
   it("states that inputs are sent to the server and the AI model", () => {
