@@ -20,8 +20,8 @@ const LIMITS = [
 
 export function Limitations() {
   return (
-    <section aria-labelledby="limitations-heading">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+    <section aria-labelledby="limitations-heading" className="px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl py-12 lg:py-14">
         <h2 id="limitations-heading" className="font-heading text-2xl text-primary sm:text-3xl">
           Limitations and responsible use
         </h2>

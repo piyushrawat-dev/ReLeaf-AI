@@ -106,10 +106,6 @@ export function RestorationSummaryCard({
         </h2>
         <p className="mb-4 mt-2 text-sm leading-relaxed text-charcoal/80">{report.restorationHorizon}</p>
         <GrowthTimeline stages={stages} />
-        <p className="mt-4 text-sm text-charcoal/75">
-          Actual recovery depends on species, site conditions, survival, growth,
-          and ecosystem characteristics.
-        </p>
       </section>
 
       {/* Location considerations */}

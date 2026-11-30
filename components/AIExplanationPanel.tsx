@@ -120,7 +120,7 @@ export function AIExplanationPanel({
   return (
     <article aria-labelledby="ai-headline" className={`${AI_SURFACE} space-y-7 p-5 sm:p-6 md:p-8`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 id="ai-headline" className="max-w-3xl text-2xl text-primary">
+        <h2 id="ai-headline" className="max-w-3xl text-xl text-primary sm:text-2xl">
           {impact_summary.headline}
         </h2>
         <AIBadge />

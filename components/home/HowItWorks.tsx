@@ -27,8 +27,8 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="border-b border-charcoal/10">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+    <section id="how-it-works" aria-labelledby="how-it-works-heading" className="border-b border-charcoal/10 px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl py-12 lg:py-14">
         <h2 id="how-it-works-heading" className="font-heading text-2xl text-primary sm:text-3xl">
           How it works
         </h2>

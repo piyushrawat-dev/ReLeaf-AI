@@ -45,7 +45,7 @@ export function WorkedExample() {
         {rows.map((row) => (
           <div key={row.label} className="flex items-baseline justify-between gap-4 py-2.5">
             <dt className="text-sm text-charcoal/80">{row.label}</dt>
-            <dd className="text-right">
+            <dd className="shrink-0 whitespace-nowrap text-right">
               <span className="metric-value text-base text-charcoal">{row.value}</span>{" "}
               <span className="text-xs text-charcoal/70">{row.unit}</span>
             </dd>
@@ -58,7 +58,7 @@ export function WorkedExample() {
               At {survivalPercent}% expected survival ({restoration.derivation})
             </span>
           </dt>
-          <dd className="text-right">
+          <dd className="shrink-0 whitespace-nowrap text-right">
             <span className="metric-value text-base font-semibold text-primary">
               {restoration.initialPlantingRequirement.toLocaleString("en-IN")}
             </span>{" "}

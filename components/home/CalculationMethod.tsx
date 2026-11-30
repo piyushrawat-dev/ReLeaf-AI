@@ -54,8 +54,8 @@ const ROWS = [
 
 export function CalculationMethod() {
   return (
-    <section aria-labelledby="method-heading" className="border-b border-charcoal/10">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+    <section aria-labelledby="method-heading" className="border-b border-charcoal/10 px-4 sm:px-6">
+      <div className="mx-auto max-w-6xl py-12 lg:py-14">
         <h2 id="method-heading" className="font-heading text-2xl text-primary sm:text-3xl">
           Calculation method
         </h2>

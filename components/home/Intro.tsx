@@ -18,8 +18,8 @@ export const BORDERED_BUTTON =
 
 export function Intro() {
   return (
-    <section aria-labelledby="intro-heading" className="border-b border-charcoal/10">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_28rem] lg:items-start lg:gap-16 lg:py-16">
+    <section aria-labelledby="intro-heading" className="border-b border-charcoal/10 px-4 sm:px-6">
+      <div className="mx-auto grid max-w-6xl gap-10 py-12 lg:grid-cols-[1fr_28rem] lg:items-start lg:gap-16 lg:py-16">
         <div className="max-w-xl">
           <h1 id="intro-heading" className="font-heading text-4xl leading-tight text-primary lg:text-5xl">
             Estimate the impact of tree removal and plan the restoration
