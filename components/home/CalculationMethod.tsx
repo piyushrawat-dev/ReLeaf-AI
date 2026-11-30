@@ -3,8 +3,10 @@
  * PRD §11.1-§11.5 (impact model), §12 (restoration model);
  * design.md §7 (Home), §6.5 (estimate labelling).
  *
- * Coefficients and citations are imported from lib/calculations/constants.ts
- * so this table cannot drift from the engine. Server Component, no motion.
+ * Coefficients and the allometric citations are imported from
+ * lib/calculations/constants.ts. The remaining source notes are written here
+ * and mirror the comments in that file, so update both together.
+ * Server Component, no motion.
  */
 
 import {
@@ -80,9 +82,11 @@ export function CalculationMethod() {
                     {row.quantity}
                   </th>
                   <td className="mt-1 block text-charcoal md:mt-0 md:table-cell md:px-4 md:py-3 md:align-top">
+                    <span className="block text-xs font-semibold text-charcoal/70 md:hidden">Formula</span>
                     {row.formula}
                   </td>
                   <td className="mt-1 block text-xs leading-relaxed text-charcoal/70 md:mt-0 md:table-cell md:px-4 md:py-3 md:align-top">
+                    <span className="block font-semibold md:hidden">Source</span>
                     {row.source}
                   </td>
                 </tr>

@@ -42,7 +42,7 @@ export function Limitations() {
 
         <div className="mt-10 flex flex-col gap-4 border-t border-charcoal/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-base text-charcoal">
-            No account or personal information is needed. Results stay in this browser tab.
+            No account or personal information is needed. Results are kept in this browser tab; inputs are sent to the server and the AI model to produce them.
           </p>
           <Link href="/analyze" className={PRIMARY_BUTTON}>
             Start an analysis

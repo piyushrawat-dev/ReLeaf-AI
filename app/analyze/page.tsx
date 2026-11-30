@@ -129,7 +129,7 @@ export default function AnalyzePage() {
             <ol className="mt-3 space-y-3 text-sm leading-relaxed text-charcoal/80">
               {NEXT_STEPS.map(({ title, body }, i) => (
                 <li key={title} className="flex gap-3">
-                  <span className="metric-value w-4 shrink-0 text-charcoal/60">{i + 2}.</span>
+                  <span className="metric-value w-4 shrink-0 text-charcoal/70">{i + 2}.</span>
                   <span>
                     <span className="font-medium text-charcoal">{title}.</span> {body}
                   </span>

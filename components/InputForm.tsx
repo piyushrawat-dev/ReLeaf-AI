@@ -413,7 +413,7 @@ function FormField({ id, label, required, error, children }: FormFieldProps) {
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-charcoal">
         {label}
-        {required && <span className="ml-0.5 text-charcoal/60" aria-hidden="true">*</span>}
+        {required && <span className="ml-0.5 text-danger" aria-hidden="true">*</span>}
         {required && <span className="sr-only"> (required)</span>}
       </label>
       {children}
