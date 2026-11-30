@@ -8,9 +8,8 @@
  * a saved analysis the body shows an empty state linking to /analyze.
  */
 
-import { BarChart3 } from "lucide-react";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
-import { PageHeader } from "@/components/motion";
+import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { ImpactView } from "@/components/impact/ImpactView";
 
@@ -18,10 +17,8 @@ export default function ImpactPage() {
   return (
     <ScreenShell>
       <PageHeader
-        eyebrow="Step 2 of 5 · Impact"
-        icon={<BarChart3 className="h-3.5 w-3.5" />}
-        title="Impact Dashboard"
-        subtitle="Estimated environmental impact of tree removal"
+        title="Impact dashboard"
+        description="Estimated carbon, sequestration and canopy impact of the trees proposed for removal."
         aside={<AssumptionBadge>Model-based estimates</AssumptionBadge>}
       />
       <ImpactView />

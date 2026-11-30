@@ -26,8 +26,8 @@ export function RestorationView() {
             stages={result.stages}
           />
           <ScreenNav
-            back={{ href: "/impact", label: "Back to Impact" }}
-            next={{ href: "/explanation", label: "View AI Explanation" }}
+            back={{ href: "/impact", label: "Back to impact" }}
+            next={{ href: "/explanation", label: "Read the explanation" }}
           />
         </>
       )}

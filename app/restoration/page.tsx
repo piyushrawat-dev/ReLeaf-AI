@@ -9,19 +9,16 @@
  * considerations. Without a saved analysis it shows an empty state.
  */
 
-import { Sprout } from "lucide-react";
-import { PageHeader } from "@/components/motion";
+import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { RestorationView } from "@/components/restoration/RestorationView";
 
 export default function RestorationPage() {
   return (
-    <ScreenShell width="wide" accent="earth">
+    <ScreenShell width="wide">
       <PageHeader
-        eyebrow="Step 3 of 5 · Restoration"
-        icon={<Sprout className="h-3.5 w-3.5" />}
-        title="Restoration Plan"
-        subtitle="Preliminary restoration planting scenario"
+        title="Restoration plan"
+        description="A preliminary planting requirement, adjusted for sapling survival, with the time it takes to mature."
       />
       <RestorationView />
     </ScreenShell>

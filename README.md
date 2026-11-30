@@ -26,25 +26,26 @@ It supports **SDG 15 (Life on Land)** and **SDG 13 (Climate Action)**. It is a p
 
 ## Features
 
-- **Animated Home page** that explains the product: hero illustration, a scroll-driven four-step flow, the calculation pipeline, a worked restoration example, the core principle, target users and Responsible AI summary.
-- **Input form** with client-side validation using the same Zod schema as the server.
+- **Home page** in a calm, animated report style: a short introduction, a worked example computed by the real engine whose figures count up, a sticky "How it works" product window, the animated planting equation and dot grid, the calculation method with sources, and the limitations.
+- **Input form** with client-side validation using the same Zod schema as the server, a live scenario preview that mirrors the values as you type, and a calculating panel that steps through the pipeline stages while the request runs.
 - **Deterministic calculation engine** (`lib/calculations/`): biomass, carbon, CO₂e, annual sequestration loss and canopy area, using published allometric equations where available. Every coefficient lives in one file with its source.
-- **Impact dashboard** with formula panels on every metric, the biomass method used, a biomass to carbon to CO₂e chart, and soft "please verify" warnings for unusual inputs.
-- **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`), a multi-year timeline and location considerations.
+- **Impact dashboard** with count-up metric cards, expandable formula panels, the biomass method used, a biomass to carbon to CO₂e chain whose connectors draw step by step, and soft "please verify" warnings for unusual inputs.
+- **Restoration plan**: restoration target, survival assumption, initial planting requirement with its derivation (for example `500 ÷ 0.80 = 625`) shown term by term, a planting dot grid that fills in row by row, a growing multi-year timeline and location considerations.
 - **AI explanation** from a pluggable provider (offline mock or Amazon Bedrock models through the Converse API). The AI output is validated against a schema, retried once if malformed, and replaced with a static fallback on any failure. The calculated results never depend on the AI.
 - **Responsible AI page** covering fairness, transparency, ethics, privacy, human oversight and uncertainty.
 - **No database, no accounts.** The latest analysis is kept in the browser's `sessionStorage` only.
+- **Purposeful motion** with `motion` (`motion/react`): short, eased entrances that play once, in a flat light style with no gradients or glows. Reduced-motion users get the final state, all content is visible without JavaScript, and required disclaimers never animate. Smooth-scroll libraries are deliberately not used. See [design.md §7](./docs/design.md#7-motion-and-accessibility).
 
 ## Routes
 
 | Route | Screen | What it shows |
 |---|---|---|
-| `/` | Home | Animated product overview with an illustrative example (Pune, 500 trees) computed by the real engine |
+| `/` | Home | Introduction, worked example (Pune, 500 trees) computed by the real engine, how it works, calculation method, limitations |
 | `/analyze` | Step 1: Input | Location and tree form; submits to `POST /api/analyze` |
 | `/impact` | Step 2: Impact | Metric cards, formulas, carbon chart, canopy disclaimer, input warnings |
 | `/restoration` | Step 3: Restoration | Planting requirement, derivation, equivalence disclaimer, timeline, location considerations |
 | `/explanation` | Step 4: Explanation | AI-generated explanation from `POST /api/explain`, with loading and fallback states |
-| `/responsible-ai` | Step 5: Responsible AI | Static Responsible AI content |
+| `/responsible-ai` | Step 5: Responsible AI | Responsible AI content (fixed copy) |
 | `POST /api/analyze` | API | Deterministic calculation |
 | `POST /api/explain` | API | AI explanation of the deterministic result |
 
@@ -306,23 +307,25 @@ Response `429`: more than 10 valid requests per minute from one client IP. The b
 ```text
 ReLeaf-AI/
 ├── app/
-│   ├── page.tsx                   # Home (animated overview)
+│   ├── page.tsx                   # Home
 │   ├── analyze/page.tsx           # Step 1: input form, calls /api/analyze
 │   ├── impact/page.tsx            # Step 2: renders ImpactView
 │   ├── restoration/page.tsx       # Step 3: renders RestorationView
 │   ├── explanation/page.tsx       # Step 4: renders ExplanationView
-│   ├── responsible-ai/page.tsx    # Step 5: static content
+│   ├── responsible-ai/page.tsx    # Step 5: Responsible AI content
 │   ├── api/analyze/route.ts       # POST: deterministic calculation
 │   ├── api/explain/route.ts       # POST: AI explanation with fallback
 │   ├── layout.tsx                 # Fonts, header (ScenarioStepper), Footer
-│   └── globals.css                # Design tokens, utilities, keyframes
+│   └── globals.css                # Design tokens and base styles
 ├── components/
-│   ├── home/                      # Hero, HowItWorks, CalculationPipeline, RestorationExample,
-│   │                              # PrincipleSection, AudienceSection, FinalCTA, SectionHeading, TreeIllustration
-│   ├── motion/                    # Reveal, RevealGroup, RevealItem, AnimatedNumber, PageHeader
-│   ├── screen/                    # ScreenShell, ScreenNav, AnalysisGate
+│   ├── home/                      # Intro, WorkedExample, HowItWorks, RestorationExample,
+│   │                              # CalculationMethod, MethodChain, Limitations, ClosingCTA, Seedling
+│   ├── motion/                    # Reveal, SplitText, AnimatedNumber, reduced-motion hook
+│   ├── analyze/                   # CalculatingPanel, ScenarioPreview
+│   ├── screen/                    # ScreenShell, PageHeader, ScreenNav, AnalysisGate
 │   ├── impact/                    # ImpactView, CarbonFlow
-│   ├── restoration/               # RestorationView, GrowthTimeline
+│   ├── restoration/               # RestorationView, GrowthTimeline, PlantingGrid, PlantingDots,
+│   │                              # PlantingEquation, planting-grid
 │   ├── explanation/               # ExplanationView
 │   └── *.tsx                      # InputForm, MetricCard, AssumptionBadge, RestorationSummaryCard,
 │                                  # AIExplanationPanel, ResponsibleAISection, ScenarioStepper, Footer, Logo
@@ -348,7 +351,7 @@ ReLeaf-AI/
 npm test
 ```
 
-Vitest runs 102 tests in a Node environment, with no network access:
+Vitest runs 117 tests in a Node environment, with no network access:
 
 | File | Covers |
 |---|---|
@@ -362,7 +365,9 @@ Vitest runs 102 tests in a Node environment, with no network access:
 | `tests/ai/explain.test.ts` | JSON extraction, single retry, fallback, overwrite of restoration numbers |
 | `tests/ai/providers.test.ts` | Provider selection, Bedrock Converse request shape, timeout signal, region and model settings, error wrapping, per-region client cache (fake client, no network) |
 | `tests/state/analysis-store.test.ts` | sessionStorage store, de-duplicated explanation requests, client timeout, browsers without `AbortSignal.any` |
+| `tests/ui/chrome.test.ts` | PageHeader renders one `h1` and no step eyebrow, Footer disclaimers verbatim, MetricCard shows its final value |
 | `tests/ui/growth-timeline.test.ts` | Restoration timeline renders 1, 3 and 5 stages |
+| `tests/ui/ui-components.test.ts` | Planting grid dot cap and legend, AIExplanationPanel badge, loading and fallback copy, RestorationSummaryCard derivation and equivalence disclaimer |
 | `tests/smoke.test.ts` | Test runner sanity check |
 
 The Bedrock provider is tested only with a fake client. Run the app with real AWS credentials to check it end to end.
@@ -372,7 +377,7 @@ The Bedrock provider is tested only with a fake client. Run the app with real AW
 - **Numbers come from code, not the model.** The AI receives the calculated values and is told not to recalculate them; the server overwrites the restoration figures in its output. Figures quoted inside the AI's free text are not checked (see Limitations).
 - **Uncertainty is visible.** Every metric is labelled Estimated, Approximate or Model-based, the canopy estimate is marked low confidence, and every formula is shown.
 - **Static disclaimers.** The "not an EIA" notice, the canopy disclaimer and the "planting number is not ecological equivalence" callout are fixed UI text, never AI output.
-- **AI is clearly marked.** AI text sits in a tinted panel with an "AI-generated" badge and a note naming the provider.
+- **AI is clearly marked.** AI text sits in a mint panel with a green left border, an "AI-generated" badge and a note naming the provider.
 - **Graceful failure.** If the AI fails, the user sees a fallback message and the calculated results stay complete.
 - **Privacy.** No personal data, no accounts, no database. The analysis stays in the browser tab.
 - **Human oversight.** Real decisions should be reviewed by environmental experts and the relevant authorities.
@@ -395,9 +400,9 @@ The Bedrock provider is tested only with a fake client. Run the app with real AW
 | UI | React, React DOM | 19.2.8 |
 | Language | TypeScript | ^5 |
 | Styling | Tailwind CSS (`@tailwindcss/postcss`) | v4 |
-| Animation | motion (`motion/react`) | ^14.14.0 |
 | Validation | Zod | ^4.6.5 |
 | Icons | lucide-react | ^1.47.0 |
+| Animation | motion (`motion/react`) | ^14.14.0 |
 | Tests | Vitest | ^5.1.2 |
 | Lint | ESLint 9 with `eslint-config-next` | 16.3.5 |
 | Fonts | Fraunces (headings), Inter (body), IBM Plex Mono (numbers) via `next/font/google` | |

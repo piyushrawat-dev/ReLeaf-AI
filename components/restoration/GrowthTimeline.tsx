@@ -1,21 +1,27 @@
 /**
- * GrowthTimeline: seedling-to-tree restoration horizon (design.md §2.4).
- * PRD §12.3: restoration is a multi-year process with monitoring.
+ * GrowthTimeline: restoration horizon as an ordered list that grows down
+ * the page.
+ * PRD §12.3 (restoration is a multi-year process with monitoring),
+ * design.md §4 Screen 3, §7 (Motion item 7: growing timeline).
  *
- * A connector line draws left to right (top to bottom on mobile) and each
- * stage's plant icon grows in turn. Stage labels are HTML text; the SVG
- * plants are aria-hidden. Static under prefers-reduced-motion.
+ * Each stage is one list item with its time span, title and one sentence,
+ * a round marker on a vertical line. Once in view the stages play in
+ * sequence: the marker appears, the text fades up and the line segment to
+ * the next marker draws (scaleY from the top), so the line grows from the
+ * first stage to the last. The final marker is filled to show maturity.
+ * Markers and lines are aria-hidden; the text carries the meaning.
+ * Reduced motion shows the final timeline; data-noscript-reveal and the
+ * <noscript> rule show it without JS.
  *
- * Any number of stages (>= 1) is laid out: the plant scale is interpolated
- * from 0.45 to 1 across the stages, and the sm+ grid columns and connector
- * insets are derived from the stage count through CSS variables.
- * `stages` defaults to the engine's RESTORATION_STAGES; the Restoration
- * screen passes the stages returned by /api/analyze.
+ * Works for any number of stages; `stages` defaults to the engine's
+ * RESTORATION_STAGES and the Restoration screen passes the stages returned
+ * by /api/analyze.
  */
 
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion, type Variants } from "motion/react";
+import { EASE_OUT } from "@/components/motion/Reveal";
 import { RESTORATION_STAGES } from "@/lib/calculations/constants";
 
 export interface GrowthStage {
@@ -24,80 +30,73 @@ export interface GrowthStage {
   body: string;
 }
 
-const MIN_PLANT_SCALE = 0.45;
-
-/** Plant scale for stage i of n: grows linearly from MIN_PLANT_SCALE to 1. */
-export function plantScale(i: number, n: number): number {
-  if (n <= 1) return 1;
-  return MIN_PLANT_SCALE + ((1 - MIN_PLANT_SCALE) * i) / (n - 1);
-}
-
-function Plant({ scale }: { scale: number }) {
-  // One drawing, scaled per stage: trunk + layered crown.
-  return (
-    <svg viewBox="0 0 48 48" className="h-12 w-12" aria-hidden="true">
-      <g style={{ transform: `scale(${scale})`, transformOrigin: "24px 46px" }}>
-        <path d="M24 46V26" stroke="#7A5A3F" strokeWidth="3" strokeLinecap="round" />
-        <path d="M24 34c-5-1-8-4-9-8 5 0 8 2 9 8Z" fill="#74C69D" />
-        <path d="M24 30c5-1 8-4 9-8-5 0-8 2-9 8Z" fill="#2D6A4F" />
-        {scale >= 0.8 && <circle cx="24" cy="17" r="11" fill="#2D6A4F" opacity="0.9" />}
-        {scale >= 0.8 && <circle cx="18" cy="21" r="7" fill="#74C69D" opacity="0.85" />}
-        {scale >= 1 && <circle cx="31" cy="20" r="7" fill="#1B4332" opacity="0.85" />}
-      </g>
-    </svg>
-  );
-}
-
 interface GrowthTimelineProps {
   stages?: readonly GrowthStage[];
 }
 
-export function GrowthTimeline({ stages = RESTORATION_STAGES }: GrowthTimelineProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const viewport = { once: true, margin: "0px 0px -10% 0px" };
-  // Same `initial` on server and client (no hydration mismatch); reduced
-  // motion snaps to the end state on mount instead of animating in view.
-  const enter = (target: Record<string, number>, delay = 0, duration = 0.6) =>
-    prefersReducedMotion
-      ? { animate: target, transition: { duration: 0 } }
-      : { whileInView: target, viewport, transition: { duration, delay, ease: [0.16, 1, 0.3, 1] as const } };
+const list: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.32, delayChildren: 0.1 } },
+};
+const item: Variants = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.1 } },
+};
+const marker: Variants = {
+  hidden: { opacity: 0, scale: 0.4 },
+  visible: { opacity: 1, scale: 1, transition: { duration: 0.3, ease: EASE_OUT } },
+};
+const text: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE_OUT } },
+};
+const segment: Variants = {
+  hidden: { scaleY: 0 },
+  visible: { scaleY: 1, transition: { duration: 0.4, ease: "linear" } },
+};
+const instant: Variants = {
+  hidden: { opacity: 0, y: 10, scale: 0.4, scaleY: 0 },
+  visible: { opacity: 1, y: 0, scale: 1, scaleY: 1, transition: { duration: 0 } },
+};
 
-  const count = Math.max(stages.length, 1);
-  // Grid columns and connector insets (half a column) for sm+ layouts.
-  const layout = {
-    "--timeline-cols": `repeat(${count}, minmax(0, 1fr))`,
-    "--timeline-edge": `${50 / count}%`,
-  } as React.CSSProperties;
+export function GrowthTimeline({ stages = RESTORATION_STAGES }: GrowthTimelineProps) {
+  const reduced = useReducedMotion();
+  const last = stages.length - 1;
 
   return (
-    <div className="relative" style={layout}>
-      {/* Connector: horizontal on sm+, vertical on mobile */}
-      <motion.span
-        aria-hidden="true"
-        className="absolute left-6 top-6 bottom-6 w-0.5 origin-top rounded-full bg-linear-to-b from-secondary to-primary-light sm:bottom-auto sm:left-(--timeline-edge) sm:right-(--timeline-edge) sm:top-6 sm:h-0.5 sm:w-auto sm:origin-left sm:bg-linear-to-r"
-        data-noscript-reveal=""
-        initial={{ scaleX: 0, scaleY: 0 }}
-        {...enter({ scaleX: 1, scaleY: 1 }, 0, 1.6)}
-      />
-      <ol className="relative grid gap-6 sm:grid-cols-(--timeline-cols) sm:gap-4">
-        {stages.map((stage, i) => (
-          <motion.li
-            key={stage.title}
-            className="flex gap-4 sm:flex-col sm:items-center sm:text-center"
-            initial={{ opacity: 0, y: 16 }}
-            {...enter({ opacity: 1, y: 0 }, 0.25 + i * 0.3)}
-          >
-            <span className="relative flex h-12 w-12 shrink-0 items-end justify-center rounded-full border border-secondary/30 bg-white shadow-soft">
-              <Plant scale={plantScale(i, stages.length)} />
-            </span>
+    <motion.ol
+      variants={reduced ? undefined : list}
+      initial="hidden"
+      {...(reduced ? { animate: "visible" } : { whileInView: "visible", viewport: { once: true, amount: 0.3 } })}
+    >
+      {stages.map((stage, i) => (
+        <motion.li key={stage.title} variants={reduced ? undefined : item} className="relative py-3 pl-8">
+          <motion.span
+            aria-hidden="true"
+            data-noscript-reveal=""
+            variants={reduced ? instant : marker}
+            className={`absolute left-0 top-[1.05rem] z-10 h-3.5 w-3.5 rounded-full border-2 border-primary ${
+              i === last ? "bg-primary" : "bg-white"
+            }`}
+          />
+          <motion.div variants={reduced ? instant : text} className="grid gap-1 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
+            <p className="metric-value text-sm text-charcoal/70">{stage.when}</p>
             <div>
-              <p className="metric-value text-xs text-primary-light">{stage.when}</p>
-              <p className="mt-0.5 font-heading text-base font-semibold text-primary">{stage.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-charcoal/65">{stage.body}</p>
+              <p className="text-sm font-semibold text-charcoal">{stage.title}</p>
+              <p className="mt-0.5 text-sm leading-relaxed text-charcoal/80">{stage.body}</p>
             </div>
-          </motion.li>
-        ))}
-      </ol>
-    </div>
+          </motion.div>
+          {/* Line from this marker's centre to the next marker's centre */}
+          {i < last && (
+            <motion.span
+              aria-hidden="true"
+              data-noscript-reveal=""
+              variants={reduced ? instant : segment}
+              className="absolute left-[6px] top-[1.5rem] h-full w-0.5 origin-top bg-primary/35"
+            />
+          )}
+        </motion.li>
+      ))}
+    </motion.ol>
   );
 }

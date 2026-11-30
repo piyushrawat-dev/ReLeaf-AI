@@ -8,19 +8,16 @@
  * cards on Screens 2-3, with a legend that names the two sources.
  */
 
-import { Bot } from "lucide-react";
-import { PageHeader } from "@/components/motion";
+import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { ExplanationView } from "@/components/explanation/ExplanationView";
 
 export default function ExplanationPage() {
   return (
-    <ScreenShell accent="ai">
+    <ScreenShell>
       <PageHeader
-        eyebrow="Step 4 of 5 · Explanation"
-        icon={<Bot className="h-3.5 w-3.5" />}
-        title="What This Means"
-        subtitle="AI-generated interpretation of your calculated results"
+        title="What this means"
+        description="A plain-language reading of your calculated results, written by AI. The numbers come from the formulas, not the AI."
       />
       <ExplanationView />
     </ScreenShell>

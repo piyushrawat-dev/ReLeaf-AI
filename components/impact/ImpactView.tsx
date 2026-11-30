@@ -3,22 +3,27 @@
  * PRD §11 (Calculation Model), §17.3 Screen 2, §18 (extreme values),
  * design.md §4 Screen 2.
  *
- * Reads the AnalysisResult saved by /analyze (analysis store) and shows
- * scenario chips, any "please verify" warnings from the engine, the metric
- * cards with formula expanders (factors and method taken from the report,
- * never literals), the canopy card with the PRD §11.5 disclaimer, the
- * biomass -> carbon -> CO₂e figure and the biomass method used.
+ * Reads the AnalysisResult saved by /analyze (analysis store) and shows a
+ * one-line scenario summary, any "please verify" warnings from the engine,
+ * the metric cards in a 2-column grid with formula toggles (factors and
+ * method taken from the report, never literals), the canopy card with the
+ * PRD §11.5 disclaimer, the biomass -> carbon -> CO₂e table and the
+ * biomass method used. Motion (design.md §7): the four metric cards stagger
+ * in and their values count up; the carbon chain reveals step by step; the
+ * method panel fades up. The scenario line, the warnings block and the
+ * canopy card (with its disclaimer) are not inside any reveal wrapper, so
+ * they are visible on first paint; only the canopy figure counts up.
  */
 
 "use client";
 
-import { TreesIcon, CloudOff, Wind, Shrub, Leaf, MapPin, BookOpen } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
 import { AssumptionBadge } from "@/components/AssumptionBadge";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 import { AnalysisGate } from "@/components/screen/AnalysisGate";
 import { CarbonFlow } from "@/components/impact/CarbonFlow";
+import { CANOPY_DISCLAIMER } from "@/lib/calculations/constants";
 import { AREA_TYPE_LABELS, TREE_TYPE_LABELS } from "@/lib/validation/input-schema";
 import type { ImpactReport } from "@/lib/types";
 
@@ -46,29 +51,19 @@ export function ImpactView() {
           `${input.district}, ${input.state}`,
           AREA_TYPE_LABELS[input.areaType],
           TREE_TYPE_LABELS[input.treeType],
-          `~${input.averageAge} yrs · ${input.averageDiameter} cm DBH`,
-        ];
+          `average age ${input.averageAge} years`,
+          `average DBH ${input.averageDiameter} cm`,
+        ].join(" · ");
 
         return (
           <>
-            {/* Scenario summary */}
-            <Reveal immediate delay={0.2}>
-              <ul aria-label="Scenario" className="mb-8 flex flex-wrap gap-2">
-                {scenario.map((item, i) => (
-                  <li
-                    key={item}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-earth/15 bg-white/80 px-3 py-1.5 text-xs font-medium text-charcoal/70 backdrop-blur-sm"
-                  >
-                    {i === 0 && <MapPin className="h-3 w-3 text-primary-light" aria-hidden="true" />}
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
+            <p className="mb-6 text-sm text-charcoal/80">
+              <span className="font-medium text-charcoal">Scenario:</span> {scenario}
+            </p>
 
-            {/* PRD §18 extreme values: soft warnings, never blocking. Not animated. */}
+            {/* PRD §18 extreme values: soft warnings, never blocking. */}
             {warnings.length > 0 && (
-              <div className="mb-8">
+              <div className="mb-6">
                 <AssumptionBadge variant="block">
                   <span className="font-semibold">Please verify your inputs.</span>{" "}
                   {warnings.join(" ")}
@@ -76,100 +71,83 @@ export function ImpactView() {
               </div>
             )}
 
-            {/* Metric Cards Grid: 2 columns desktop, 1 mobile */}
-            <RevealGroup immediate delay={0.3} stagger={0.1} className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <RevealItem>
+            {/* Metric cards: 2 columns desktop, 1 mobile */}
+            <RevealGroup immediate className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <RevealItem className="h-full">
                 <MetricCard
-                  label="Trees Removed"
+                  label="Trees removed"
                   value={report.treeCount}
                   unit="trees"
                   confidenceNote="Input value"
-                  icon={<TreesIcon className="h-5 w-5" />}
                 />
               </RevealItem>
-
-              <RevealItem>
+              <RevealItem className="h-full">
                 <MetricCard
-                  label="Estimated Carbon Impact"
+                  label="Estimated carbon impact"
                   value={report.carbon.total_tonnes}
                   unit="tonnes carbon"
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`Biomass = ${methodText(report)}. Carbon = Biomass (${fmt(report.biomass.total_tonnes)} t) × Carbon Fraction (${report.carbon.carbonFraction})`}
-                  icon={<Leaf className="h-5 w-5" />}
                 />
               </RevealItem>
-
-              <RevealItem>
+              <RevealItem className="h-full">
                 <MetricCard
-                  label="Estimated CO₂ Equivalent"
+                  label="Estimated CO₂ equivalent"
                   value={report.co2e.total_tonnes}
                   unit="tonnes CO₂e"
                   confidenceNote="Estimated · Model-based"
                   formulaTooltip={`CO₂e = Carbon (${fmt(report.carbon.total_tonnes)} t) × (44/12)`}
-                  icon={<CloudOff className="h-5 w-5" />}
                 />
               </RevealItem>
-
-              <RevealItem>
+              <RevealItem className="h-full">
                 <MetricCard
-                  label="Annual Sequestration Loss"
+                  label="Annual sequestration loss"
                   value={report.sequestration.annualLossCO2e_tonnes}
                   unit="tonnes CO₂e/year"
                   confidenceNote="Estimated · Approximate"
                   formulaTooltip={sequestrationFormula(report)}
-                  icon={<Wind className="h-5 w-5" />}
                 />
               </RevealItem>
             </RevealGroup>
 
-            {/* Canopy card: full width with disclaimer per PRD §11.5.
-                Not wrapped in Reveal so the disclaimer never depends on scroll/animation. */}
+            {/* Canopy card: full width with the PRD §11.5 disclaimer verbatim */}
             <div className="mb-8">
               <MetricCard
-                label="Estimated Canopy Impact"
+                label="Estimated canopy impact"
                 value={report.canopy.total_hectares}
                 unit="hectares"
                 confidenceNote="Approximate · Low confidence"
                 formulaTooltip={`Canopy = Trees × Estimated crown area (~${report.canopy.perTree_m2} m² per tree)`}
-                icon={<Shrub className="h-5 w-5" />}
                 badge={<AssumptionBadge>Approximate</AssumptionBadge>}
-                emphasis="feature"
               >
-                {/* PRD §11.5 verbatim disclaimer */}
-                <p className="mt-4 border-t border-earth/10 pt-4 text-xs leading-relaxed text-charcoal/65">
-                  Canopy impact is an approximate model estimate and may vary
-                  significantly with species, crown shape, age, and site conditions.
+                <p className="mt-4 border-t border-charcoal/10 pt-4 text-sm leading-relaxed text-charcoal/80">
+                  {CANOPY_DISCLAIMER}
                 </p>
               </MetricCard>
             </div>
 
-            <Reveal>
-              <CarbonFlow report={report} />
-            </Reveal>
+            <CarbonFlow report={report} />
 
             {/* Method transparency (PRD §11.1) */}
-            <Reveal>
-              <section
-                aria-labelledby="method-title"
-                className="mt-5 rounded-2xl border border-earth/15 bg-white/85 p-5 text-xs leading-relaxed text-charcoal/65 shadow-soft"
-              >
-                <h2 id="method-title" className="mb-2 flex items-center gap-2 font-body text-sm font-semibold text-charcoal/70">
-                  <BookOpen className="h-4 w-4 text-primary-light" aria-hidden="true" />
-                  Biomass method used
-                </h2>
-                <p className="font-mono text-primary">{report.method.biomassEquation}</p>
-                <p className="mt-1">
-                  {report.method.woodDensity !== null && <>Wood density ρ = {report.method.woodDensity} g/cm³. </>}
-                  D = average trunk diameter ({input.averageDiameter} cm). Source: {report.method.source}.
-                  Estimated {fmt(report.biomass.perTree_kg)} kg of above-ground biomass per tree.
-                </p>
-              </section>
+            <Reveal
+              as="section"
+              aria-labelledby="method-title"
+              className="mt-4 rounded-lg border border-charcoal/10 bg-white p-5 text-sm leading-relaxed text-charcoal/80"
+            >
+              <h2 id="method-title" className="mb-2 font-body text-base font-semibold text-charcoal">
+                Biomass method used
+              </h2>
+              <p className="font-mono text-xs text-primary">{report.method.biomassEquation}</p>
+              <p className="mt-2">
+                {report.method.woodDensity !== null && <>Wood density ρ = {report.method.woodDensity} g/cm³. </>}
+                D = average trunk diameter ({input.averageDiameter} cm). Source: {report.method.source}.
+                Estimated {fmt(report.biomass.perTree_kg)} kg of above-ground biomass per tree.
+              </p>
             </Reveal>
 
-            {/* CTA: design.md "See Restoration Plan →" */}
             <ScreenNav
-              back={{ href: "/analyze", label: "Back to Input" }}
-              next={{ href: "/restoration", label: "See Restoration Plan" }}
+              back={{ href: "/analyze", label: "Back to input" }}
+              next={{ href: "/restoration", label: "See restoration plan" }}
             />
           </>
         );

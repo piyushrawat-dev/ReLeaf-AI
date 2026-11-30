@@ -2,13 +2,13 @@
  * Screen 5: Responsible AI
  * PRD §21, design.md §4 Screen 5
  *
- * Static informational screen with an animated grid of principle cards.
- * Content sourced directly from PRD §21. "Start New Analysis" -> /analyze.
+ * Informational screen listing the responsible AI principles; the copy is
+ * fixed and the sections reveal on scroll (ResponsibleAISection).
+ * Content sourced directly from PRD §21. "Start a new analysis" links to /analyze.
  */
 
-import { ShieldCheck } from "lucide-react";
 import { ResponsibleAISection } from "@/components/ResponsibleAISection";
-import { PageHeader } from "@/components/motion";
+import { PageHeader } from "@/components/screen/PageHeader";
 import { ScreenShell } from "@/components/screen/ScreenShell";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 
@@ -16,17 +16,15 @@ export default function ResponsibleAIPage() {
   return (
     <ScreenShell width="wide">
       <PageHeader
-        eyebrow="Step 5 of 5 · Responsible AI"
-        icon={<ShieldCheck className="h-3.5 w-3.5" />}
         title="Responsible AI in ReLeaf AI"
-        subtitle="How we approach transparency, fairness, and ethical AI use"
+        description="How the tool separates calculated figures from AI-written text, and where its limits are."
       />
 
       <ResponsibleAISection />
 
       <ScreenNav
-        back={{ href: "/explanation", label: "Back to AI Explanation" }}
-        next={{ href: "/analyze", label: "Start New Analysis" }}
+        back={{ href: "/explanation", label: "Back to explanation" }}
+        next={{ href: "/analyze", label: "Start a new analysis" }}
       />
     </ScreenShell>
   );
