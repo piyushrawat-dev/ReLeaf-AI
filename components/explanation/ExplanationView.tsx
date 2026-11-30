@@ -10,16 +10,14 @@
  * success and fallback states render in AIExplanationPanel; the fallback
  * offers a retry. Navigation is never blocked.
  *
- * Showcase redesign: the numbers / words legend chips stagger in and the
- * words chip carries a pulsing dot, echoing the AI surface below.
+ * A static legend above the panel tells readers which content is
+ * calculated (white cards) and which is written by AI (mint panel).
  */
 
 "use client";
 
 import { useEffect } from "react";
-import { Bot, Calculator } from "lucide-react";
 import { AIExplanationPanel } from "@/components/AIExplanationPanel";
-import { RevealGroup, RevealItem } from "@/components/motion";
 import { AnalysisGate } from "@/components/screen/AnalysisGate";
 import { ScreenNav } from "@/components/screen/ScreenNav";
 import {
@@ -32,34 +30,26 @@ export function ExplanationView() {
   return (
     <>
       {/* Source legend: calculated vs AI-generated */}
-      <RevealGroup
-        as="ul"
-        immediate
-        delay={0.3}
-        stagger={0.12}
+      <ul
         aria-label="How to read this screen"
-        className="mb-6 flex flex-wrap gap-3 text-xs font-medium text-charcoal/75"
+        className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-charcoal/80"
       >
-        <RevealItem as="li" className="inline-flex items-center gap-2 rounded-full border border-earth/15 bg-white px-3.5 py-2 shadow-soft">
-          <Calculator className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm border border-charcoal/30 bg-white" aria-hidden="true" />
           Numbers: calculated by formulas
-        </RevealItem>
-        <RevealItem as="li" className="inline-flex items-center gap-2 rounded-full border border-secondary/40 bg-linear-to-r from-secondary/15 to-mist px-3.5 py-2 shadow-soft">
-          <span className="relative flex h-2 w-2" aria-hidden="true">
-            <span className="animate-pulse-ring absolute inset-0 rounded-full bg-secondary" />
-            <span className="relative h-2 w-2 rounded-full bg-primary-light" />
-          </span>
-          <Bot className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm border-l-4 border-secondary bg-mist" aria-hidden="true" />
           Words: written by AI
-        </RevealItem>
-      </RevealGroup>
+        </li>
+      </ul>
 
       <AnalysisGate subject="AI explanation">
         {(data) => <Explanation data={data} />}
       </AnalysisGate>
 
       <ScreenNav
-        back={{ href: "/restoration", label: "Back to Restoration Plan" }}
+        back={{ href: "/restoration", label: "Back to restoration plan" }}
         next={{ href: "/responsible-ai", label: "Responsible AI" }}
         nextVariant="quiet"
       />
