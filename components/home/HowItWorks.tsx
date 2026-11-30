@@ -6,17 +6,21 @@
  * Desktop (lg+): the steps scroll past on the left while a flat white
  * "product window" stays sticky on the right and crossfades between four
  * small mock screens (form, impact figures, planting equation, AI panel).
- * Scroll progress through the list picks the active step and draws the
- * solid progress line. Mobile and tablet: a stacked list with each mock
- * under its step, revealed on scroll, nothing sticky. Reduced motion: no
- * pinning; every step is shown with its mock in final state.
+ * Scroll position through the list picks the active step (activeStepFor);
+ * the solid line beside the numbers steps to the active step with a short
+ * eased transition, so it marks the step, not the scroll position.
+ * Mobile and tablet: a stacked list with each mock under its step,
+ * revealed on scroll, nothing sticky. Reduced motion: no pinning; every
+ * step is shown with its mock in final state.
  *
  * Mock values come from EXAMPLE_INPUT / EXAMPLE_RESULT and constants.ts.
  * The mocks are aria-hidden illustrations; the step text carries the meaning.
  * Target of the Intro's "How it works" link (id="how-it-works").
  *
- * Hydration: usePrefersReducedMotion() is false on the server and in the
- * hydration pass, so both render the pinned layout with step 1 active.
+ * Layout: the pinned or stacked choice is pure CSS (`motion-safe:lg:`
+ * variants), so the server markup already fits both preferences and
+ * reduced-motion users never see a layout swap after hydration. JS only
+ * changes colours and the line's scale.
  */
 
 "use client";
@@ -66,6 +70,15 @@ export const HOW_IT_WORKS_STEPS: Step[] = [
   },
 ];
 
+/**
+ * Maps scroll progress through the step list (0 to 1) to the active step
+ * index, clamped to [0, count - 1].
+ */
+export function activeStepFor(progress: number, count: number): number {
+  if (!Number.isFinite(progress)) return 0;
+  return Math.min(count - 1, Math.max(0, Math.floor(progress * count)));
+}
+
 const { impact, restoration } = EXAMPLE_RESULT;
 const fmt = (value: number, digits = 0) => value.toLocaleString("en-IN", { maximumFractionDigits: digits });
 
@@ -108,7 +121,7 @@ function FormMock() {
       ))}
       <motion.div {...rise(fields.length, reduced)} className="col-span-2 mt-2">
         <span className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-semibold text-white">
-          Calculate impact
+          Analyze Impact
         </span>
       </motion.div>
     </div>
@@ -251,12 +264,11 @@ function ProductWindow({ index, children }: { index: number; children: ReactNode
 export function HowItWorks() {
   const listRef = useRef<HTMLOListElement>(null);
   const reduced = usePrefersReducedMotion();
-  const pinned = !reduced;
   const [active, setActive] = useState(0);
   const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 50%", "end 50%"] });
 
   useMotionValueEvent(scrollYProgress, "change", (v) => {
-    const next = Math.min(HOW_IT_WORKS_STEPS.length - 1, Math.max(0, Math.floor(v * HOW_IT_WORKS_STEPS.length)));
+    const next = activeStepFor(v, HOW_IT_WORKS_STEPS.length);
     setActive((prev) => (prev === next ? prev : next));
   });
 
@@ -281,9 +293,7 @@ export function HowItWorks() {
         </p>
 
         <div
-          className={`mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 ${
-            pinned ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16" : "max-w-3xl"
-          }`}
+          className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 motion-reduce:max-w-3xl motion-safe:lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] motion-safe:lg:gap-16"
         >
           <ol ref={listRef} className="relative min-w-0">
             <span aria-hidden="true" className="absolute bottom-4 left-4 top-4 w-px bg-charcoal/10 lg:bottom-5 lg:left-5 lg:top-5" />
@@ -291,23 +301,21 @@ export function HowItWorks() {
               aria-hidden="true"
               data-noscript-reveal=""
               className="absolute bottom-4 left-4 top-4 w-px origin-top bg-primary lg:bottom-5 lg:left-5 lg:top-5"
-              style={{ scaleY: reduced ? 1 : scrollYProgress }}
+              initial={false}
+              animate={{ scaleY: reduced ? 1 : (active + 1) / HOW_IT_WORKS_STEPS.length }}
+              transition={reduced ? { duration: 0 } : { duration: 0.45, ease: EASE_OUT }}
             />
             {HOW_IT_WORKS_STEPS.map((step, i) => {
               const Mock = MOCKS[i];
-              const isActive = !pinned || i === active;
+              const isActive = reduced || i === active;
               return (
                 <li
                   key={step.title}
-                  className={`relative min-w-0 pb-12 pl-12 last:pb-0 lg:pl-16 ${
-                    pinned ? "lg:flex lg:min-h-[62vh] lg:items-center lg:pb-0" : ""
-                  }`}
+                  className="relative min-w-0 pb-12 pl-12 last:pb-0 lg:pl-16 motion-safe:lg:flex motion-safe:lg:min-h-[62vh] motion-safe:lg:items-center motion-safe:lg:pb-0"
                 >
                   <span
                     aria-hidden="true"
-                    className={`metric-value absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-md border text-sm transition-colors duration-200 ${
-                      pinned ? "lg:top-1/2 lg:-translate-y-1/2" : ""
-                    } lg:h-10 lg:w-10 ${isActive ? "border-primary bg-primary text-white" : "border-charcoal/15 bg-white text-charcoal/70"}`}
+                    className={`metric-value absolute left-0 top-0 flex h-8 w-8 items-center justify-center rounded-md border text-sm transition-colors duration-200 motion-safe:lg:top-1/2 motion-safe:lg:-translate-y-1/2 lg:h-10 lg:w-10 ${isActive ? "border-primary bg-primary text-white" : "border-charcoal/15 bg-white text-charcoal/70"}`}
                   >
                     {i + 1}
                   </span>
@@ -325,7 +333,7 @@ export function HowItWorks() {
                         </li>
                       ))}
                     </ul>
-                    <div className={`mt-6 ${pinned ? "lg:hidden" : ""}`} aria-hidden="true">
+                    <div className="mt-6 motion-safe:lg:hidden" aria-hidden="true">
                       <ProductWindow index={i}>
                         <Mock />
                       </ProductWindow>
@@ -336,36 +344,34 @@ export function HowItWorks() {
             })}
           </ol>
 
-          {pinned && (
-            <div className="hidden lg:block" aria-hidden="true">
-              <div className="sticky top-[calc(50vh-12rem)] h-[26rem]">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={active}
-                    className="h-full"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.3, ease: EASE_OUT }}
-                  >
-                    <ProductWindow index={active}>
-                      <ActiveMock />
-                    </ProductWindow>
-                  </motion.div>
-                </AnimatePresence>
-                <div className="mt-4 flex justify-center gap-2">
-                  {HOW_IT_WORKS_STEPS.map((s, i) => (
-                    <span
-                      key={s.title}
-                      className={`h-1 w-6 rounded-full transition-colors duration-200 ${
-                        i === active ? "bg-primary" : "bg-charcoal/15"
-                      }`}
-                    />
-                  ))}
-                </div>
+          <div className="hidden motion-safe:lg:block" aria-hidden="true">
+            <div className="sticky top-[calc(50vh-12rem)] h-[26rem]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={active}
+                  className="h-full"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={reduced ? { duration: 0 } : { duration: 0.3, ease: EASE_OUT }}
+                >
+                  <ProductWindow index={active}>
+                    <ActiveMock />
+                  </ProductWindow>
+                </motion.div>
+              </AnimatePresence>
+              <div className="mt-4 flex justify-center gap-2">
+                {HOW_IT_WORKS_STEPS.map((s, i) => (
+                  <span
+                    key={s.title}
+                    className={`h-1 w-6 rounded-full transition-colors duration-200 ${
+                      i === active ? "bg-primary" : "bg-charcoal/15"
+                    }`}
+                  />
+                ))}
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

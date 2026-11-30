@@ -7,8 +7,9 @@
  *   Numeric values count up once in view (AnimatedNumber, design.md §7);
  *   the exact final value is in the server HTML and the accessible text,
  *   and reduced motion shows it immediately
- * - The formula panel expands and collapses with a short height and
- *   opacity animation (instant under reduced motion)
+ * - The formula panel's space opens instantly and the panel fades in with
+ *   a small downward shift (opacity and transform only, design.md §7;
+ *   instant under reduced motion)
  * - Amber confidence note is always visible, never omitted
  * - Info button toggles the formula panel (aria-expanded/aria-controls)
  * - Screen-reader order: label, value, unit, confidence note
@@ -111,11 +112,10 @@ export function MetricCard({
             {showFormula && (
               <motion.div
                 key="formula"
-                className="overflow-hidden"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.25, ease: EASE_OUT }}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.2, ease: EASE_OUT }}
               >
                 <div className="mt-4 rounded-md border border-charcoal/10 bg-bg px-4 py-3">
                   <p className="text-xs font-semibold text-charcoal/75">Formula</p>
