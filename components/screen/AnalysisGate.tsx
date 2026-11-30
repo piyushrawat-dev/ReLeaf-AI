@@ -49,7 +49,7 @@ export function AnalysisGate({ subject, children }: AnalysisGateProps) {
         </p>
         <Link
           href="/analyze"
-          className="mt-4 inline-flex items-center rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-light"
+          className="mt-4 inline-flex items-center rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white lift transition-colors duration-150 hover:bg-primary-light"
         >
           Go to input
         </Link>

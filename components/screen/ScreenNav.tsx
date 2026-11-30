@@ -5,7 +5,8 @@
  *
  * Next is a solid primary button (or a bordered button with
  * nextVariant="quiet"); previous is a bordered button. The step position is
- * shown in the global header, not repeated here. No motion.
+ * shown in the global header, not repeated here. Both buttons use the CSS
+ * hover lift (.lift, design.md §7).
  */
 
 import Link from "next/link";
@@ -24,9 +25,9 @@ interface ScreenNavProps {
 }
 
 const BORDERED =
-  "inline-flex items-center justify-center gap-2 rounded-md border border-charcoal/20 bg-white px-4 py-2.5 text-sm font-medium text-primary transition-colors duration-150 hover:border-primary";
+  "inline-flex items-center justify-center gap-2 rounded-md border border-charcoal/20 bg-white px-4 py-2.5 text-sm font-medium text-primary lift transition-colors duration-150 hover:border-primary";
 const PRIMARY =
-  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-light";
+  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-white lift transition-colors duration-150 hover:bg-primary-light";
 
 export function ScreenNav({ back, next, nextVariant = "primary" }: ScreenNavProps) {
   return (

@@ -1,11 +1,16 @@
 /**
  * Root layout: fonts, metadata, global header and footer.
  * design.md §2.3 (typography), §5 (global header / footer), §6 (footer
- * disclaimer always visible), §7 (no page transitions or scripted scrolling;
- * pages swap instantly).
+ * disclaimer always visible), §7 (Motion: page cross-fade in
+ * app/template.tsx, no scripted scrolling, content visible without JS).
  *
- * The footer renders here, on every route, as static server markup so its
- * disclaimer is visible on first paint and without JavaScript.
+ * The footer renders here, on every route, outside the page template and
+ * every motion wrapper, as static server markup so its disclaimers are
+ * visible on first paint and without JavaScript.
+ *
+ * Motion entrances are server-rendered in their start state (inline
+ * opacity:0). The <noscript> style shows that start state as final when
+ * JavaScript is off, so no content stays hidden.
  */
 
 import type { Metadata } from "next";
@@ -60,6 +65,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${fraunces.variable} ${inter.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-charcoal font-body">
+        {/* Without JS, motion entrances never run; show their SSR start state
+            as final. Other entrances opt in with data-noscript-reveal. */}
+        <noscript
+          dangerouslySetInnerHTML={{
+            __html:
+              '<style>[style*="opacity:0"],[data-noscript-reveal]{opacity:1!important;transform:none!important}</style>',
+          }}
+        />
         <ScenarioStepper />
         <div className="flex-1 flex flex-col">{children}</div>
         <Footer />

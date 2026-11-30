@@ -4,7 +4,8 @@
  *
  * Left column: heading, a short statement of what the tool calculates and
  * the two entry links. Right column: the worked example with real figures.
- * Stacks on small screens. Server Component, no motion.
+ * Stacks on small screens. Server Component; the shared button classes
+ * below use the CSS hover lift (.lift, design.md §7).
  */
 
 import Link from "next/link";
@@ -12,9 +13,9 @@ import { ArrowRight } from "lucide-react";
 import { WorkedExample } from "@/components/home/WorkedExample";
 
 export const PRIMARY_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-light";
+  "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-white lift transition-colors duration-150 hover:bg-primary-light";
 export const BORDERED_BUTTON =
-  "inline-flex items-center justify-center gap-2 rounded-md border border-charcoal/20 bg-white px-5 py-2.5 text-sm font-medium text-primary transition-colors duration-150 hover:border-primary";
+  "inline-flex items-center justify-center gap-2 rounded-md border border-charcoal/20 bg-white px-5 py-2.5 text-sm font-medium text-primary lift transition-colors duration-150 hover:border-primary";
 
 export function Intro() {
   return (

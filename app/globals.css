@@ -27,7 +27,8 @@
   --color-mist: #EEF5EF;
   --color-sand: #F3ECE1;
 
-  /* The only shadow token: a hairline lift for raised controls */
+  /* The only shadow token: a hairline lift for raised controls and the
+     scrolled header */
   --shadow-soft: 0 1px 2px rgba(34, 38, 43, 0.06);
 }
 
@@ -116,10 +117,115 @@ body {
   outline-offset: 2px;
 }
 
+/* ─── Motion (design.md §7): transform and opacity only, played once ─── */
+
+/* Hover lift for buttons and cards: 2px rise plus the element's own colour
+   change. Unlayered, so it extends Tailwind's transition-colors. */
+.lift {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lift:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+/* Logo draw on first load (CSS only, so it also runs without JS).
+   Stroke paths use pathLength="1". */
+@keyframes logo-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes logo-leaf-grow {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.logo-animated .logo-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: logo-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.1s forwards;
+}
+
+.logo-animated .logo-leaf {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: logo-leaf-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.logo-animated .logo-leaf-left {
+  transform-origin: 100% 100%;
+  animation-delay: 0.55s;
+}
+
+.logo-animated .logo-leaf-right {
+  animation-delay: 0.7s;
+}
+
+/* Page cross-fade (React <ViewTransition> in app/template.tsx): opacity
+   only, about 200ms. The root snapshot (header, footer, page background)
+   swaps without animating so the footer disclaimers never fade. */
+@keyframes page-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page) {
+  animation: 160ms ease-out both page-fade-out;
+}
+
+::view-transition-new(.page) {
+  animation: 200ms ease-out both page-fade-in;
+}
+
+/* The header keeps its own view-transition-name and stays still */
+::view-transition-group(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
 /* ─── Reduced motion: disable CSS animation / transitions globally ─── */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .lift:not(:disabled):hover {
+    transform: none;
+  }
+
+  .logo-animated .logo-stroke,
+  .logo-animated .logo-leaf {
+    animation: none !important;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation: none !important;
   }
 
   *,

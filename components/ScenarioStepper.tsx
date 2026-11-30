@@ -4,17 +4,24 @@
  * back-navigation without losing the saved analysis (design.md §6 rule 2).
  *
  * One header for every route, Home included: a solid white bar with a 1px
- * bottom border, the static logo on the left and the numbered five-step
- * nav on the right. The current step is marked with aria-current="step",
+ * bottom border, the logo on the left and the numbered five-step nav on
+ * the right. The current step is marked with aria-current="step",
  * a filled number and an underlined, bold label (not colour alone), and
  * "Step N of 5" is spelled out as text. On small screens only the current
- * step keeps its label; the others collapse to their numbers. No motion.
+ * step keeps its label; the others collapse to their numbers.
+ *
+ * Motion (design.md §7): the logo draws itself once on first load (the
+ * header lives in the root layout, so it does not replay on navigation);
+ * once the page scrolls, the soft shadow token appears under the border.
+ * The bar stays solid white: no blur, no transparency. It carries the
+ * `site-header` view-transition-name so the page cross-fade leaves it still.
  */
 
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
 
 export const STEPS = [
@@ -25,15 +32,35 @@ export const STEPS = [
   { href: "/responsible-ai", label: "Responsible AI" },
 ] as const;
 
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+/** True once the page has scrolled a few pixels. `false` on the server. */
+function useScrolled(): boolean {
+  return useSyncExternalStore(
+    subscribeScroll,
+    () => window.scrollY > 4,
+    () => false,
+  );
+}
+
 export function ScenarioStepper() {
   const pathname = usePathname();
   const currentIndex = STEPS.findIndex((s) => s.href === pathname);
+  const scrolled = useScrolled();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-charcoal/10 bg-white px-4 sm:px-6">
+    <header
+      style={{ viewTransitionName: "site-header" }}
+      className={`sticky top-0 z-40 border-b border-charcoal/10 bg-white px-4 transition-shadow duration-200 sm:px-6 ${
+        scrolled ? "shadow-soft" : ""
+      }`}
+    >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
         <Link href="/" aria-label="ReLeaf AI home" className="shrink-0 rounded">
-          <Logo />
+          <Logo animated />
         </Link>
 
         {currentIndex >= 0 && (

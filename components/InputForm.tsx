@@ -362,7 +362,7 @@ export function InputForm({ onSubmit, isLoading = false }: InputFormProps) {
           type="submit"
           disabled={isLoading}
           aria-busy={isLoading}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-primary-light disabled:cursor-not-allowed disabled:bg-primary/70 sm:w-auto"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-5 py-3 text-sm font-semibold text-white lift transition-colors duration-150 hover:bg-primary-light disabled:cursor-not-allowed disabled:bg-primary/70 sm:w-auto"
         >
           {isLoading ? (
             <>
