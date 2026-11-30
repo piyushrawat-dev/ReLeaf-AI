@@ -1,40 +1,27 @@
 /**
- * Home page: cinematic, scroll-driven showcase of what ReLeaf AI does.
+ * Home page: a short, factual overview of ReLeaf AI.
  * PRD §1-§3 (summary, problem, goals), §6 (users), §11-§12 (calculation and
  * restoration models), §21 (Responsible AI). design.md §2 and §7.
  *
- * Server Component composing client sections from components/home/:
- * Hero (aurora, particles, parallax forest, animated tree, example stat
- * cards) -> ImpactMarquee (documented constants and example figures) ->
- * HowItWorks (sticky scrollytelling) -> CalculationPipeline (animated
- * formula flow) -> RestorationExample (equation, forest grid, equivalence
- * note, growth timeline) -> PrincipleSection (bento) -> AudienceSection
- * (audiences, Responsible AI, SDGs) -> FinalCTA.
- * Every example number comes from EXAMPLE_RESULT or a documented constant.
- * The Home header is a fixed overlay, so the page opens on the dark Hero.
- * The single h1 lives in Hero.
+ * Server Component composing static sections from components/home/:
+ * Intro (the single h1, entry links and the worked example with figures
+ * from EXAMPLE_RESULT) -> HowItWorks (four steps) -> CalculationMethod
+ * (formula chain with sources from constants.ts) -> Limitations (limits,
+ * audience and closing link). No client JavaScript and no motion.
  */
 
-import { Hero } from "@/components/home/Hero";
-import { ImpactMarquee } from "@/components/home/ImpactMarquee";
+import { Intro } from "@/components/home/Intro";
 import { HowItWorks } from "@/components/home/HowItWorks";
-import { CalculationPipeline } from "@/components/home/CalculationPipeline";
-import { RestorationExample } from "@/components/home/RestorationExample";
-import { PrincipleSection } from "@/components/home/PrincipleSection";
-import { AudienceSection } from "@/components/home/AudienceSection";
-import { FinalCTA } from "@/components/home/FinalCTA";
+import { CalculationMethod } from "@/components/home/CalculationMethod";
+import { Limitations } from "@/components/home/Limitations";
 
 export default function HomePage() {
   return (
     <main className="flex flex-1 flex-col">
-      <Hero />
-      <ImpactMarquee />
+      <Intro />
       <HowItWorks />
-      <CalculationPipeline />
-      <RestorationExample />
-      <PrincipleSection />
-      <AudienceSection />
-      <FinalCTA />
+      <CalculationMethod />
+      <Limitations />
     </main>
   );
 }

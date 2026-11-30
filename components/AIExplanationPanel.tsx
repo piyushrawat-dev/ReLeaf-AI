@@ -5,7 +5,6 @@
  * Design requirements:
  * - Visually different from calculated cards on Screens 2-3: leaf-tinted
  *   gradient surface, green border with soft glow, "AI-generated" badge.
- *   (components/home/PrincipleSection.tsx mirrors this styling.)
  * - Structured document layout, not a chat-bubble UI
  * - Sections reveal with a stagger (static under prefers-reduced-motion)
  * - Loading: skeleton with "Generating explanation..."
